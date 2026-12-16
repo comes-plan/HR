@@ -3,6 +3,10 @@
 목적 중심 UX(입력 → 뒷단 처리 → 정리된 결과물)를 확인하기 위한 화면 목업.
 백엔드와 DB는 없고, AI 처리는 규칙 기반으로 흉내 낸다 (`src/lib/intent.ts`).
 
+## 시연 주소
+
+https://comes-plan.github.io/HR/ (main 브랜치에 push하면 자동 배포)
+
 ## 실행
 
 ```
