@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { BASE_DATE } from '../data/mock'
-import { classify } from '../lib/availability'
 import { fillOf } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
-import { addDays, daysBetween, fmtDot } from '../lib/date'
+import { addDays, daysBetween, fmtDot, fmtShort } from '../lib/date'
 import { orgOf, skillName, useStore, type Page } from '../store'
-import type { PersonType, Project, Requirement } from '../types'
+import type { Assignment, Person, PersonType, Project, Requirement } from '../types'
 import { AssignModal, PersonEditModal, ProjectEditModal } from '../components/LibraryModals'
 import { ConfirmModal } from '../components/Modal'
-import { AvailabilityBadge, Button, Card, Icon, SectionTitle, TypeBadge } from '../components/ui'
+import { Button, Card, Icon, SectionTitle, TypeBadge } from '../components/ui'
 
 type LibPage = Extract<Page, { name: 'library' }>
 
@@ -42,7 +41,6 @@ function PeopleList() {
   const { people, assignments, projects, go } = useStore()
   const [q, setQ] = useState('')
   const [type, setType] = useState<PersonType | ''>('')
-  const period = { start: BASE_DATE, end: BASE_DATE }
   const list = people.filter(
     (p) => (!type || p.type === type) && (!q || p.name.includes(q) || p.skills.some((s) => skillName(s.code).toLowerCase().includes(q.toLowerCase()))),
   )
@@ -61,11 +59,11 @@ function PeopleList() {
       </div>
       <table className="m-cards w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
-          <tr><th className="px-4 py-2">이름</th><th className="px-4 py-2">구분 / 소속</th><th className="px-4 py-2">주요 기술</th><th className="px-4 py-2">경력</th><th className="px-4 py-2">현재 상태</th><th className="px-4 py-2">이력 갱신</th></tr>
+          <tr><th className="px-4 py-2">이름</th><th className="px-4 py-2">구분 / 소속</th><th className="px-4 py-2">주요 기술</th><th className="px-4 py-2">경력</th><th className="px-4 py-2">현재 상태 (기준일)</th><th className="px-4 py-2">이력 갱신</th></tr>
         </thead>
         <tbody>
           {list.map((p) => {
-            const c = classify(p, period, assignments, projects)
+            const w = workState(p, assignments, projects)
             const stale = daysBetween(p.updatedAt, BASE_DATE) > 90
             return (
               <tr key={p.id} onClick={() => go({ name: 'library', tab: 'people', personId: p.id })} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
@@ -73,7 +71,7 @@ function PeopleList() {
                 <td className="order-2 px-4 py-2.5"><TypeBadge t={p.type} /> <span className="text-xs text-slate-500">{orgOf(p)}</span></td>
                 <td className="m-full order-5 px-4 py-2.5 text-xs text-slate-600">{p.skills.slice(0, 4).map((s) => skillName(s.code)).join(', ')}</td>
                 <td data-l="· 경력" className="order-4 px-4 py-2.5 text-xs">{p.careerYears}년</td>
-                <td className="order-3 px-4 py-2.5"><AvailabilityBadge a={c.availability === '조정 필요' ? '조정 필요' : c.availability} /> <span className="text-xs text-slate-500">{c.availability === '조정 필요' ? c.note.replace(' 투입 중', '') : ''}</span></td>
+                <td className="order-3 px-4 py-2.5"><span className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${w.cls}`}>{w.label}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
                 <td data-l="이력 갱신" className={`m-full order-6 px-4 py-2.5 text-xs ${stale ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{stale && ' (갱신 필요)'}</td>
               </tr>
             )
@@ -83,6 +81,17 @@ function PeopleList() {
       {adding && <PersonEditModal onClose={() => setAdding(false)} onSaved={(id) => go({ name: 'library', tab: 'people', personId: id })} />}
     </Card>
   )
+}
+
+/** 인력 목록의 현재 상태: 기준일의 투입 데이터로만 판단 */
+function workState(p: Person, assignments: Assignment[], projects: Project[]) {
+  const pname = (id: string) => projects.find((x) => x.id === id)?.name ?? id
+  if (p.type === '인재풀') return { label: '외부', cls: 'bg-violet-50 text-violet-700 border-violet-200', note: '' }
+  const mine = assignments.filter((a) => a.personId === p.id)
+  const cur = mine.find((a) => a.start <= BASE_DATE && a.end >= BASE_DATE)
+  if (cur) return { label: '투입 중', cls: 'bg-sky-50 text-sky-700 border-sky-200', note: `${pname(cur.projectId)} (~${fmtShort(cur.end)})` }
+  const next = mine.filter((a) => a.start > BASE_DATE).sort((a, b) => a.start.localeCompare(b.start))[0]
+  return { label: '대기', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', note: next ? `${fmtShort(next.start)} ${pname(next.projectId)} 투입 예정` : '' }
 }
 
 function PersonDetail({ id }: { id: string }) {
