@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 import { BASE_DATE } from '../../data/mock'
 import { describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../../lib/career'
 import { fmtDot } from '../../lib/date'
-import { skillName, useStore } from '../../store'
+import { orgOf, skillName, useStore } from '../../store'
 import type { WorkItem } from '../../types'
 import { Button, Icon, downloadText, printElement } from '../ui'
 
 export function ResumeDocCard({ work }: { work: WorkItem }) {
-  const { people, updateWork } = useStore()
+  const { people, updateWork, assignments, projects } = useStore()
   const [pick, setPick] = useState('')
   const [withTraining, setWithTraining] = useState(true)
   const docRef = useRef<HTMLDivElement>(null)
@@ -31,6 +31,10 @@ export function ResumeDocCard({ work }: { work: WorkItem }) {
     downloadText(`제안용이력서_${p.name}.doc`, html, 'application/msword')
   }
 
+  const ongoing = assignments
+    .filter((a) => a.personId === p.id && a.end >= BASE_DATE)
+    .sort((a, b) => b.start.localeCompare(a.start))
+    .map((a) => ({ a, pr: projects.find((x) => x.id === a.projectId) }))
   const th = 'border border-slate-300 bg-slate-100 px-2 py-1.5 text-left font-semibold'
   const td = 'border border-slate-300 px-2 py-1.5 align-top'
   const h2 = 'mb-2 font-semibold text-brand-900'
@@ -113,6 +117,15 @@ export function ResumeDocCard({ work }: { work: WorkItem }) {
           <table className={tbl}>
             <thead><tr><th className={th}>기간</th><th className={th}>프로젝트 / 고객사</th><th className={th}>소속</th><th className={th}>역할</th><th className={th}>수행 내용</th></tr></thead>
             <tbody>
+              {ongoing.map(({ a, pr }) => (
+                <tr key={a.id}>
+                  <td className={`${td} whitespace-nowrap`}>{fmtYM(a.start.slice(0, 7))} ~ {a.start > BASE_DATE ? '(예정)' : '현재'}</td>
+                  <td className={td}><b>{pr?.name}</b><br /><span className="text-slate-500">{pr?.client} / {pr?.domain}</span></td>
+                  <td className={td}>{orgOf(p)}</td>
+                  <td className={td}>{a.role}</td>
+                  <td className={td}>{a.start > BASE_DATE ? '투입 예정' : '수행 중'}</td>
+                </tr>
+              ))}
               {p.history.map((h) => (
                 <tr key={h.name}>
                   <td className={`${td} whitespace-nowrap`}>{fmtYM(h.start)} ~ {fmtYM(h.end)}</td>

@@ -2,6 +2,10 @@ import { useCallback } from 'react'
 import { useStore } from '../store'
 import type { WorkItem } from '../types'
 import { AssignConfirmCard } from './cards/AssignConfirmCard'
+import { ProjectChangeCard } from './cards/ProjectChangeCard'
+import { ProjectCloseCard } from './cards/ProjectCloseCard'
+import { ProjectDraftCard } from './cards/ProjectDraftCard'
+import { StaffingCard } from './cards/StaffingCard'
 import { ResumeDocCard } from './cards/ResumeDocCard'
 import { ResumeExtractCard } from './cards/ResumeExtractCard'
 import { SearchResultCard } from './cards/SearchResultCard'
@@ -15,6 +19,10 @@ const TITLE: Record<WorkItem['kind'], { label: string; icon: string }> = {
   resumeDoc: { label: '제안용 이력서', icon: 'doc' },
   status: { label: '투입 현황 리포트', icon: 'chart' },
   assign: { label: '투입 등록 확인', icon: 'check' },
+  project: { label: '프로젝트 등록', icon: 'folder' },
+  staffing: { label: '인력 구성안', icon: 'user' },
+  projectChange: { label: '프로젝트 기간 변경', icon: 'chart' },
+  projectClose: { label: '프로젝트 종료 처리', icon: 'check' },
   unknown: { label: '요청 확인', icon: 'spark' },
 }
 
@@ -44,11 +52,15 @@ export function WorkCard({ work, latest, highlight }: { work: WorkItem; latest: 
             {work.kind === 'resumeDoc' && <ResumeDocCard work={work} />}
             {work.kind === 'status' && <StatusReportCard work={work} />}
             {work.kind === 'assign' && <AssignConfirmCard work={work} />}
+            {work.kind === 'project' && <ProjectDraftCard work={work} />}
+            {work.kind === 'staffing' && <StaffingCard work={work} />}
+            {work.kind === 'projectChange' && <ProjectChangeCard work={work} />}
+            {work.kind === 'projectClose' && <ProjectCloseCard work={work} />}
             {work.kind === 'unknown' && (
               <div className="space-y-3 text-sm text-slate-600">
                 <p>요청을 이해하지 못했습니다. 지금 할 수 있는 일은 아래와 같습니다.</p>
                 <div className="flex flex-wrap gap-2">
-                  {['내년 1월부터 6개월, 금융권 성능 테스트 JMeter 5년 이상', '김도윤 제안용 이력서 만들어 줘', '다음 달 투입 현황'].map((s) => (
+                  {['내년 1월부터 6개월, 금융권 성능 테스트 JMeter 5년 이상', '김도윤 제안용 이력서 만들어 줘', '다음 달 투입 현황', '자차텔레콤 요금 시스템 인력 구성안 만들어 줘'].map((s) => (
                     <button key={s} onClick={() => submit(s)} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs hover:border-brand-500 hover:text-brand-700">{s}</button>
                   ))}
                 </div>

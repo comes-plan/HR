@@ -88,6 +88,17 @@ export interface Person {
   updatedAt: string
 }
 
+/** 프로젝트가 필요로 하는 인력 (역할 단위) */
+export interface Requirement {
+  id: string
+  role: string
+  /** 기술 코드 */
+  skills: string[]
+  count: number
+  start: string
+  end: string
+}
+
 export interface Project {
   id: string
   name: string
@@ -96,12 +107,17 @@ export interface Project {
   start: string
   end: string
   status: '진행' | '예정' | '종료'
+  /** PM 인력 id */
+  pm?: string
+  requirements: Requirement[]
 }
 
 export interface Assignment {
   id: string
   personId: string
   projectId: string
+  /** 어느 필요 인력(역할)에 배정되었는지 */
+  requirementId?: string
   start: string
   end: string
   role: string
@@ -134,7 +150,7 @@ export interface Candidate {
   score: number
 }
 
-export type RequestKind = 'resume' | 'search' | 'resumeDoc' | 'status' | 'assign' | 'unknown'
+export type RequestKind = 'resume' | 'search' | 'resumeDoc' | 'status' | 'assign' | 'project' | 'staffing' | 'projectChange' | 'projectClose' | 'unknown'
 
 export interface ExtractedResume {
   fileName: string
@@ -149,9 +165,30 @@ export interface AssignDraft {
   personName: string
   projectId?: string
   projectName: string
+  requirementId?: string
   start: string
   end: string
   role: string
+}
+
+export interface ProjectDraft {
+  name: string
+  client: string
+  domain: string
+  start: string
+  end: string
+  pm?: string
+  requirements: Requirement[]
+  /** RFP 등 원문 (있을 때만) */
+  rawText?: string
+  fileName?: string
+  lowConfidence: string[]
+}
+
+export interface ProjectChange {
+  projectId?: string
+  field: 'start' | 'end'
+  value: string
 }
 
 export interface WorkItem {
@@ -167,14 +204,20 @@ export interface WorkItem {
   resumePersonId?: string
   statusMonth?: string
   assign?: AssignDraft
+  projectDraft?: ProjectDraft
+  /** 인력 구성 / 종료 처리 대상 */
+  projectId?: string
+  change?: ProjectChange
   saved?: boolean
+  /** 저장 결과로 만들어진 대상 id (예: 새 프로젝트) */
+  resultId?: string
 }
 
 export interface Artifact {
   id: string
   createdAt: string
   title: string
-  type: '인력 등록' | '인력 검색 결과' | '제안용 이력서' | '투입 현황 리포트' | '투입 등록'
+  type: '인력 등록' | '인력 검색 결과' | '제안용 이력서' | '투입 현황 리포트' | '투입 등록' | '프로젝트 등록' | '프로젝트 변경' | '프로젝트 종료'
   request: string
   workId: string
 }

@@ -1,5 +1,6 @@
 import { careerYearsOf } from '../lib/career'
-import type { Assignment, CareerItem, Certificate, EducationItem, Person, Project, ProjectHistory, SkillCode, Training, Vendor } from '../types'
+import { buildSeed } from './generate'
+import type { Assignment, CareerItem, Certificate, EducationItem, Person, Project, ProjectDraft, ProjectHistory, Requirement, SkillCode, Training, Vendor } from '../types'
 import { BASE_DATE } from './base'
 
 export { BASE_DATE }
@@ -35,16 +36,29 @@ export const vendors: Vendor[] = [
   { id: 'V1', name: '한빛인력', contact: '02-000-0001' },
   { id: 'V2', name: '테크브릿지', contact: '02-000-0002' },
   { id: 'V3', name: '프로링크', contact: '02-000-0003' },
+  { id: 'V4', name: '아이티브릿지', contact: '02-000-0004' },
+  { id: 'V5', name: '큐에이파트너스', contact: '02-000-0005' },
 ]
 
-export const projects: Project[] = [
-  { id: 'P1', name: '가나은행 차세대 시스템 검증', client: '가나은행', domain: '금융', start: '2026-03-01', end: '2027-02-28', status: '진행' },
-  { id: 'P2', name: '다라몰 앱 리뉴얼 QA', client: '다라커머스', domain: '커머스', start: '2026-09-01', end: '2026-12-31', status: '진행' },
-  { id: 'P3', name: '마바카드 성능 테스트', client: '마바카드', domain: '금융', start: '2026-10-01', end: '2027-03-31', status: '진행' },
-  { id: 'P4', name: '사아공단 포털 고도화 검증', client: '사아공단', domain: '공공', start: '2026-07-01', end: '2027-01-15', status: '진행' },
-  { id: 'P5', name: '자차텔레콤 요금 시스템 테스트', client: '자차텔레콤', domain: '통신', start: '2027-02-01', end: '2027-07-31', status: '예정' },
-  { id: 'P6', name: '카타증권 MTS 테스트 자동화', client: '카타증권', domain: '금융', start: '2027-01-01', end: '2027-06-30', status: '예정' },
-  { id: 'P7', name: '파하병원 EMR 검증', client: '파하병원', domain: '의료', start: '2026-01-01', end: '2026-08-31', status: '종료' },
+const R = (pid: string, n: number, role: string, skills: string[], count: number, start: string, end: string): Requirement =>
+  ({ id: `${pid}-R${n}`, role, skills, count, start, end })
+
+/** 대표 프로젝트 (시연 예시에서 이름으로 부르는 것들). 나머지는 generate.ts에서 생성 */
+const heroProjects: Project[] = [
+  { id: 'P1', name: '가나은행 차세대 시스템 검증', client: '가나은행', domain: '금융', start: '2026-03-01', end: '2027-02-28', status: '진행', pm: 'H006',
+    requirements: [R('P1', 0, 'PM', ['FUNC'], 1, '2026-03-01', '2027-02-28'), R('P1', 1, '테스트 자동화', ['AUTO'], 2, '2026-03-01', '2027-02-28'), R('P1', 2, '기능 테스트', ['FUNC'], 4, '2026-03-01', '2027-02-28')] },
+  { id: 'P2', name: '다라몰 앱 리뉴얼 QA', client: '다라커머스', domain: '커머스', start: '2026-09-01', end: '2026-12-31', status: '진행',
+    requirements: [R('P2', 1, '모바일 앱 테스트', ['MOBILE'], 2, '2026-09-01', '2026-12-31'), R('P2', 2, '성능 테스트', ['PERF'], 1, '2026-09-01', '2026-12-31'), R('P2', 3, '기능 테스트', ['FUNC'], 2, '2026-09-01', '2026-12-31')] },
+  { id: 'P3', name: '마바카드 성능 테스트', client: '마바카드', domain: '금융', start: '2026-10-01', end: '2027-03-31', status: '진행', pm: 'H001',
+    requirements: [R('P3', 1, '성능 테스트', ['PERF'], 3, '2026-10-01', '2027-03-31')] },
+  { id: 'P4', name: '사아공단 포털 고도화 검증', client: '사아공단', domain: '공공', start: '2026-07-01', end: '2027-01-15', status: '진행',
+    requirements: [R('P4', 1, '기능 테스트', ['FUNC'], 3, '2026-07-01', '2027-01-15'), R('P4', 2, '성능 테스트', ['PERF'], 1, '2026-07-01', '2027-01-15')] },
+  { id: 'P5', name: '자차텔레콤 요금 시스템 테스트', client: '자차텔레콤', domain: '통신', start: '2027-02-01', end: '2027-07-31', status: '예정',
+    requirements: [R('P5', 0, 'PM', ['FUNC'], 1, '2027-02-01', '2027-07-31'), R('P5', 1, '기능 테스트', ['FUNC'], 3, '2027-02-01', '2027-07-31'), R('P5', 2, '성능 테스트', ['PERF'], 2, '2027-05-01', '2027-07-31')] },
+  { id: 'P6', name: '카타증권 MTS 테스트 자동화', client: '카타증권', domain: '금융', start: '2027-01-01', end: '2027-06-30', status: '예정',
+    requirements: [R('P6', 1, '테스트 자동화', ['AUTO'], 2, '2027-01-01', '2027-06-30'), R('P6', 2, '모바일 앱 테스트', ['MOBILE'], 2, '2027-01-01', '2027-06-30')] },
+  { id: 'P7', name: '파하병원 EMR 검증', client: '파하병원', domain: '의료', start: '2026-01-01', end: '2026-08-31', status: '종료',
+    requirements: [R('P7', 0, 'PM', ['FUNC'], 1, '2026-01-01', '2026-08-31'), R('P7', 1, '기능 테스트', ['FUNC'], 3, '2026-01-01', '2026-08-31')] },
 ]
 
 type PersonInput = Omit<Person, 'careerYears' | 'updatedAt' | 'certificates' | 'trainings'> &
@@ -72,7 +86,7 @@ const H = (name: string, company: string, client: string, domain: string, start:
 const 정처기 = (d: string) => Q('정보처리기사', '한국산업인력공단', d, '국가기술')
 const ISTQB = (d: string) => Q('ISTQB CTFL', 'KSTQB', d, '국제')
 
-export const people: Person[] = [
+const heroPeople: Person[] = [
   P({
     id: 'H001', name: '김도윤', type: '정규직', title: '수석', email: 'dykim@example.com', phone: '010-0000-1001',
     skills: [
@@ -87,7 +101,6 @@ export const people: Person[] = [
     certificates: [정처기('2012-11'), ISTQB('2016-05'), Q('ISTQB CTAL-TA', 'KSTQB', '2019-10', '국제')],
     trainings: [T('LoadRunner 성능 테스트 실무', '한국소프트웨어기술진흥협회', '2015-06', '2015-06', 'LoadRunner')],
     history: [
-      H('마바카드 성능 테스트', '컴즈', '마바카드', '금융', '2026-10', '2027-03', 'PL', '카드 승인 시스템 부하 테스트 설계 및 수행, 병목 분석', ['PERF', 'LOADRUNNER']),
       H('가나은행 인터넷뱅킹 성능 검증', '컴즈', '가나은행', '금융', '2024-02', '2024-11', 'PL', '인터넷뱅킹 동시 사용자 1만 명 목표 부하 테스트', ['PERF', 'JMETER']),
       H('라온몰 주문 시스템 QA', '한결소프트', '라온몰', '커머스', '2016-03', '2016-12', '팀원', '주문/정산 기능 테스트', ['FUNC']),
     ],
@@ -103,7 +116,6 @@ export const people: Person[] = [
     certificates: [정처기('2018-11'), ISTQB('2020-03')],
     trainings: [T('파이썬 데이터 분석 과정', '코드랩 아카데미', '2021-03', '2021-05', 'Python')],
     history: [
-      H('다라몰 앱 리뉴얼 QA', '컴즈', '다라커머스', '커머스', '2026-09', '2026-12', '성능 담당', '주문/결제 API 부하 테스트', ['PERF', 'JMETER']),
       H('바사저축은행 모바일뱅킹 성능 테스트', '컴즈', '바사저축은행', '금융', '2025-03', '2025-09', '팀원', '모바일뱅킹 로그인/이체 부하 테스트', ['PERF', 'JMETER', 'NGRINDER']),
     ],
   }),
@@ -118,7 +130,8 @@ export const people: Person[] = [
     certificates: [Q('정보처리산업기사', '한국산업인력공단', '2019-11', '국가기술')],
     trainings: [T('Java 백엔드 개발자 양성과정', '그린IT아카데미', '2020-07', '2021-01', 'Java, Spring')],
     history: [
-      H('사아공단 포털 고도화 검증', '컴즈', '사아공단', '공공', '2026-07', '2027-01', '팀원', '포털 기능 테스트 및 회귀 자동화', ['FUNC', 'SELENIUM']),
+      H('하늘공사 행정 정보 시스템 통합 테스트', '컴즈', '하늘공사', '공공', '2023-03', '2023-11', '팀원', '행정 시스템 기능 / 회귀 테스트', ['FUNC']),
+      H('아름마켓 주문 / 결제 시스템 QA', '컴즈', '아름마켓', '커머스', '2024-02', '2024-10', '팀원', '주문 / 결제 기능 테스트, 결함 관리', ['FUNC', 'SELENIUM']),
     ],
   }),
   P({
@@ -135,7 +148,8 @@ export const people: Person[] = [
     educations: [E('한국대학교', '대학원(석사)', '소프트웨어공학', '2013-03', '2015-02'), E('한국대학교', '대학교', '컴퓨터공학과', '2007-03', '2013-02')],
     certificates: [정처기('2012-05'), ISTQB('2018-04')],
     history: [
-      H('가나은행 차세대 시스템 검증', '컴즈', '가나은행', '금융', '2026-03', '2027-02', '자동화 담당', '회귀 테스트 자동화 체계 구축, CI 연동', ['AUTO', 'PLAYWRIGHT', 'JENKINS']),
+      H('다솜증권 MTS 테스트 자동화', '컴즈', '다솜증권', '금융', '2023-04', '2024-03', '자동화 리드', 'MTS 회귀 테스트 자동화 체계 구축', ['AUTO', 'APPIUM', 'JENKINS']),
+      H('누리카드 카드 승인 시스템 검증', '컴즈', '누리카드', '금융', '2021-06', '2022-05', '자동화 담당', '승인 API 회귀 자동화', ['AUTO', 'SELENIUM', 'PYTHON']),
     ],
   }),
   P({
@@ -149,7 +163,8 @@ export const people: Person[] = [
     certificates: [ISTQB('2021-09'), Q('SQLD', '한국데이터산업진흥원', '2020-06', '국가공인')],
     trainings: [T('모바일 앱 테스트 자동화(Appium)', '테스트웍스 교육센터', '2022-04', '2022-05', 'Appium')],
     history: [
-      H('다라몰 앱 리뉴얼 QA', '컴즈', '다라커머스', '커머스', '2026-09', '2026-12', '모바일 리드', 'iOS/Android 앱 기능 및 호환성 테스트', ['MOBILE', 'APPIUM']),
+      H('자람쇼핑 쇼핑 앱 리뉴얼 QA', '컴즈', '자람쇼핑', '커머스', '2023-05', '2024-01', '팀원', 'iOS / Android 앱 기능 테스트', ['MOBILE', 'ANDROID', 'IOS']),
+      H('라온생명 모바일 창구 앱 검증', '컴즈', '라온생명', '금융', '2024-03', '2024-12', '모바일 담당', '보험 청약 앱 기능 / 호환성 테스트', ['MOBILE', 'APPIUM']),
     ],
   }),
   P({
@@ -165,8 +180,8 @@ export const people: Person[] = [
     educations: [E('한국대학교', '대학교', '전산학과', '2001-03', '2007-02')],
     certificates: [정처기('2006-11'), Q('정보관리기술사', '한국산업인력공단', '2015-08', '국가기술'), Q('PMP', 'PMI', '2014-03', '국제')],
     history: [
-      H('가나은행 차세대 시스템 검증', '컴즈', '가나은행', '금융', '2026-03', '2027-02', 'PM', '차세대 계정계 통합 테스트 총괄', ['FUNC', 'SQL']),
-      H('파하병원 EMR 검증', '컴즈', '파하병원', '의료', '2026-01', '2026-08', 'PM', 'EMR 전환 검증 총괄', ['FUNC', 'API']),
+      H('가람은행 차세대 시스템 통합 테스트', '컴즈', '가람은행', '금융', '2022-01', '2023-06', 'PM', '차세대 통합 테스트 총괄', ['FUNC', 'SQL']),
+      H('카이공단 통합 포털 검증', '컴즈', '카이공단', '공공', '2023-09', '2024-08', 'PM', '포털 구축 검증 총괄', ['FUNC', 'API']),
     ],
   }),
   P({
@@ -180,7 +195,6 @@ export const people: Person[] = [
       T('SQL 기초', '코드랩 아카데미', '2024-03', '2024-04', 'SQL'),
     ],
     history: [
-      H('파하병원 EMR 검증', '컴즈', '파하병원', '의료', '2026-01', '2026-08', '팀원', '진료 화면 기능 테스트', ['FUNC']),
     ],
   }),
   P({
@@ -211,7 +225,6 @@ export const people: Person[] = [
     educations: [E('한강대학교', '대학교', '산업공학과', '2014-03', '2018-08')],
     certificates: [ISTQB('2019-06')],
     history: [
-      H('사아공단 포털 고도화 검증', '프리랜서', '사아공단', '공공', '2026-07', '2027-01', '성능 담당', '포털 부하 테스트', ['PERF', 'JMETER']),
       H('아자생명 보험금 청구 시스템 성능 테스트', '프리랜서', '아자생명', '금융', '2024-08', '2025-02', '팀원', '청구 접수 부하 테스트', ['PERF', 'JMETER']),
     ],
   }),
@@ -228,7 +241,6 @@ export const people: Person[] = [
     educations: [E('남부대학교', '대학교', '컴퓨터공학과', '2007-03', '2013-02')],
     certificates: [정처기('2012-11')],
     history: [
-      H('카타증권 MTS 테스트 자동화', '프리랜서', '카타증권', '금융', '2027-01', '2027-06', '자동화 리드', 'MTS 회귀 테스트 자동화', ['AUTO', 'APPIUM', 'MOBILE']),
     ],
   }),
   P({
@@ -265,16 +277,21 @@ export const people: Person[] = [
   }),
 ]
 
-export const assignments: Assignment[] = [
-  { id: 'A1', personId: 'H001', projectId: 'P3', start: '2026-10-01', end: '2027-03-31', role: 'PL' },
-  { id: 'A2', personId: 'H002', projectId: 'P2', start: '2026-09-01', end: '2026-12-31', role: '성능 담당' },
-  { id: 'A3', personId: 'H003', projectId: 'P4', start: '2026-07-01', end: '2027-01-15', role: '팀원' },
-  { id: 'A4', personId: 'H004', projectId: 'P1', start: '2026-03-01', end: '2027-02-28', role: '자동화 담당' },
-  { id: 'A5', personId: 'H005', projectId: 'P2', start: '2026-09-01', end: '2026-12-31', role: '모바일 리드' },
-  { id: 'A6', personId: 'H006', projectId: 'P1', start: '2026-03-01', end: '2027-02-28', role: 'PM' },
-  { id: 'A7', personId: 'F102', projectId: 'P4', start: '2026-07-01', end: '2027-01-15', role: '성능 담당' },
-  { id: 'A8', personId: 'F103', projectId: 'P6', start: '2027-01-01', end: '2027-06-30', role: '자동화 리드' },
+const heroAssignments: Assignment[] = [
+  { id: 'A1', personId: 'H001', projectId: 'P3', requirementId: 'P3-R1', start: '2026-10-01', end: '2027-03-31', role: 'PL' },
+  { id: 'A2', personId: 'H002', projectId: 'P2', requirementId: 'P2-R2', start: '2026-09-01', end: '2026-12-31', role: '성능 담당' },
+  { id: 'A3', personId: 'H003', projectId: 'P4', requirementId: 'P4-R1', start: '2026-07-01', end: '2027-01-15', role: '팀원' },
+  { id: 'A4', personId: 'H004', projectId: 'P1', requirementId: 'P1-R1', start: '2026-03-01', end: '2027-02-28', role: '자동화 담당' },
+  { id: 'A5', personId: 'H005', projectId: 'P2', requirementId: 'P2-R1', start: '2026-09-01', end: '2026-12-31', role: '모바일 리드' },
+  { id: 'A6', personId: 'H006', projectId: 'P1', requirementId: 'P1-R0', start: '2026-03-01', end: '2027-02-28', role: 'PM' },
+  { id: 'A7', personId: 'F102', projectId: 'P4', requirementId: 'P4-R2', start: '2026-07-01', end: '2027-01-15', role: '성능 담당' },
+  { id: 'A8', personId: 'F103', projectId: 'P6', requirementId: 'P6-R1', start: '2027-01-01', end: '2027-06-30', role: '자동화 리드' },
+  { id: 'A9', personId: 'H007', projectId: 'P7', requirementId: 'P7-R1', start: '2026-01-01', end: '2026-08-31', role: '팀원' },
 ]
+
+/** 최종 시드: 대표 데이터 + 생성 데이터 */
+export const { people, projects, assignments } = buildSeed(heroPeople, heroProjects, heroAssignments, vendors.map((v) => v.name))
+
 
 /**
  * 이력서 업로드 시연용 샘플. 업로드한 파일 이름과 상관없이 순서대로 사용한다.
@@ -382,6 +399,44 @@ ISTQB CTFL (2020.05)
 ]
 
 export const sampleResumes: Sample[] = rawSamples.map((r) => ({ ...r, person: { ...r.person, careerYears: careerYearsOf(r.person.careers) } }))
+
+/** RFP 업로드 시연용 샘플. 업로드한 파일 내용과 상관없이 이 내용을 쓴다 */
+export const sampleRfp: ProjectDraft = {
+  name: '바다생명 보험금 청구 시스템 고도화 검증',
+  client: '바다생명',
+  domain: '금융',
+  start: '2027-03-01',
+  end: '2027-08-31',
+  fileName: 'RFP.pdf',
+  rawText: `바다생명 보험금 청구 시스템 고도화 검증 용역
+제 안 요 청 서
+
+1. 사업 개요
+  - 사업명: 보험금 청구 시스템 고도화 검증
+  - 사업 기간: 2027년 3월 ~ 2027년 8월 (6개월)
+  - 대상: 보험금 청구 웹 / 모바일 앱, 심사 시스템
+
+2. 과업 범위
+  가. 통합 / 회귀 테스트 (웹, 심사 시스템)
+  나. 모바일 앱 기능 및 호환성 테스트 (iOS / Android)
+  다. 오픈 전 성능 테스트 (동시 사용자 5,000명 목표, 2027.06 ~ 08)
+  라. 회귀 테스트 자동화 (주요 청구 시나리오)
+
+3. 투입 인력 요건
+  - PM 1명: 금융권 검증 PM 경력 10년 이상
+  - 기능 테스트 3명: 보험 업무 경험자 우대
+  - 모바일 앱 테스트 2명: Appium 활용 가능자
+  - 성능 테스트 1명: JMeter 또는 LoadRunner 5년 이상
+  - 테스트 자동화 1명: Playwright 또는 Selenium`,
+  requirements: [
+    { id: 'NEW-R0', role: 'PM', skills: ['FUNC'], count: 1, start: '2027-03-01', end: '2027-08-31' },
+    { id: 'NEW-R1', role: '기능 테스트', skills: ['FUNC'], count: 3, start: '2027-03-01', end: '2027-08-31' },
+    { id: 'NEW-R2', role: '모바일 앱 테스트', skills: ['MOBILE', 'APPIUM'], count: 2, start: '2027-03-01', end: '2027-08-31' },
+    { id: 'NEW-R3', role: '성능 테스트', skills: ['PERF', 'JMETER'], count: 1, start: '2027-06-01', end: '2027-08-31' },
+    { id: 'NEW-R4', role: '테스트 자동화', skills: ['AUTO', 'PLAYWRIGHT'], count: 1, start: '2027-03-01', end: '2027-08-31' },
+  ],
+  lowConfidence: ['req:NEW-R3', 'req:NEW-R4'],
+}
 
 export const users = [
   { id: 'admin', name: '인사 관리자', role: '관리자' },

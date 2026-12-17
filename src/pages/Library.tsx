@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { BASE_DATE, vendors } from '../data/mock'
+import { BASE_DATE } from '../data/mock'
 import { classify } from '../lib/availability'
+import { fillOf } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
 import { addDays, daysBetween, fmtDot } from '../lib/date'
 import { orgOf, skillName, useStore, type Page } from '../store'
-import type { PersonType } from '../types'
+import type { PersonType, Project } from '../types'
 import { AvailabilityBadge, Button, Card, Icon, SectionTitle, TypeBadge } from '../components/ui'
 
 type LibPage = Extract<Page, { name: 'library' }>
@@ -90,7 +91,7 @@ function PersonDetail({ id }: { id: string }) {
     { k: 'career', l: `경력 ${p.careers.length}` },
     { k: 'edu', l: `학력 ${visibleEducations(p.educations).length}` },
     { k: 'cert', l: `자격 / 교육 ${p.certificates.length + p.trainings.length}` },
-    { k: 'history', l: `프로젝트 ${p.history.length}` },
+    { k: 'history', l: `프로젝트 ${p.history.length + mine.filter((a) => a.end >= BASE_DATE).length}` },
     { k: 'skills', l: `기술 ${p.skills.length}` },
     { k: 'assign', l: `투입 현황 ${mine.length}` },
   ] as const
@@ -188,6 +189,15 @@ function PersonDetail({ id }: { id: string }) {
           )}
           {tab === 'history' && (
             <ul className="space-y-2">
+              {mine.filter((a) => a.end >= BASE_DATE).map((a) => {
+                const pr = projects.find((x) => x.id === a.projectId)
+                return (
+                  <li key={a.id} className="rounded-lg border border-dashed border-brand-500/40 bg-brand-50/40 p-3">
+                    <div className="font-semibold">{pr?.name} <span className="ml-1 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] text-brand-700">{a.start > BASE_DATE ? '투입 예정' : '진행 중'}</span> <span className="text-xs font-normal text-slate-500">{pr?.client} / {pr?.domain} / {a.role}</span></div>
+                    <div className="mt-0.5 text-xs text-slate-500">{fmtDot(a.start)} ~ {fmtDot(a.end)} · 투입 데이터 (종료 처리 시 이력으로 옮겨짐)</div>
+                  </li>
+                )
+              })}
               {p.history.map((h) => (
                 <li key={h.name} className="rounded-lg border border-slate-200 p-3">
                   <div className="font-semibold">{h.name} <span className="text-xs font-normal text-slate-500">{h.client} / {h.domain} / {h.role}</span></div>
@@ -222,60 +232,101 @@ function PersonDetail({ id }: { id: string }) {
 }
 
 function ProjectList() {
-  const { projects, assignments, go } = useStore()
+  const { projects, assignments, people, go } = useStore()
+  const [status, setStatus] = useState<'' | Project['status']>('')
+  const list = projects
+    .filter((p) => !status || p.status === status)
+    .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.start.localeCompare(b.start))
   return (
     <Card>
+      <div className="flex items-center gap-2 border-b border-slate-100 p-3 text-xs">
+        {(['', '진행', '예정', '종료'] as const).map((s) => (
+          <button key={s} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1 ${status === s ? 'bg-brand-900 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            {s || '전체'} {s ? projects.filter((p) => p.status === s).length : projects.length}
+          </button>
+        ))}
+      </div>
       <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
-          <tr><th className="px-4 py-2">프로젝트</th><th className="px-4 py-2">고객사 / 도메인</th><th className="px-4 py-2">기간</th><th className="px-4 py-2">투입 인원</th><th className="px-4 py-2">상태</th></tr>
+          <tr><th className="px-4 py-2">프로젝트</th><th className="px-4 py-2">고객사 / 도메인</th><th className="px-4 py-2">기간</th><th className="px-4 py-2">PM</th><th className="px-4 py-2">충원</th><th className="px-4 py-2">상태</th></tr>
         </thead>
         <tbody>
-          {projects.map((p) => (
-            <tr key={p.id} onClick={() => go({ name: 'library', tab: 'projects', projectId: p.id })} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
-              <td className="px-4 py-2.5 font-semibold">{p.name}</td>
-              <td className="px-4 py-2.5 text-xs text-slate-600">{p.client} / {p.domain}</td>
-              <td className="px-4 py-2.5 text-xs">{fmtDot(p.start)} ~ {fmtDot(p.end)}</td>
-              <td className="px-4 py-2.5 text-xs">{assignments.filter((a) => a.projectId === p.id).length}명</td>
-              <td className="px-4 py-2.5 text-xs">
-                <span className={`rounded px-1.5 py-0.5 ${p.status === '진행' ? 'bg-emerald-50 text-emerald-700' : p.status === '예정' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500'}`}>{p.status}</span>
-              </td>
-            </tr>
-          ))}
+          {list.map((p) => {
+            const f = fillOf(p, assignments)
+            const pct = f.need ? Math.round((f.have / f.need) * 100) : 0
+            return (
+              <tr key={p.id} onClick={() => go({ name: 'library', tab: 'projects', projectId: p.id })} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
+                <td className="px-4 py-2.5 font-semibold">{p.name}</td>
+                <td className="px-4 py-2.5 text-xs text-slate-600">{p.client} / {p.domain}</td>
+                <td className="px-4 py-2.5 text-xs whitespace-nowrap">{fmtDot(p.start)} ~ {fmtDot(p.end)}</td>
+                <td className="px-4 py-2.5 text-xs">{people.find((x) => x.id === p.pm)?.name ?? <span className="text-slate-400">미지정</span>}</td>
+                <td className="w-36 px-4 py-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="h-1.5 flex-1 rounded-full bg-slate-200"><div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : pct >= 60 ? 'bg-brand-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
+                    <span className={f.gap && p.status !== '종료' ? 'font-semibold text-amber-700' : ''}>{f.have}/{f.need}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-2.5 text-xs"><StatusBadge s={p.status} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </Card>
   )
 }
 
+const ORDER: Project['status'][] = ['진행', '예정', '종료']
+const StatusBadge = ({ s }: { s: Project['status'] }) => (
+  <span className={`rounded px-1.5 py-0.5 ${s === '진행' ? 'bg-emerald-50 text-emerald-700' : s === '예정' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500'}`}>{s}</span>
+)
+
 function ProjectDetail({ id }: { id: string }) {
   const { projects, assignments, people, go, submit } = useStore()
   const p = projects.find((x) => x.id === id)
   if (!p) return null
-  const mine = assignments.filter((a) => a.projectId === id)
+  const f = fillOf(p, assignments)
+  const name = (pid: string) => people.find((x) => x.id === pid)
   return (
     <div className="space-y-4">
       <button onClick={() => go({ name: 'library', tab: 'projects' })} className="text-xs text-slate-500 hover:text-slate-800">← 프로젝트 목록</button>
-      <Card className="p-5">
-        <div className="text-lg font-bold">{p.name}</div>
-        <div className="mt-1 text-sm text-slate-500">{p.client} · {p.domain} · {fmtDot(p.start)} ~ {fmtDot(p.end)} · {p.status}</div>
+      <Card className="flex items-start justify-between p-5">
+        <div>
+          <div className="flex items-center gap-2 text-lg font-bold">{p.name} <span className="text-xs font-normal"><StatusBadge s={p.status} /></span></div>
+          <div className="mt-1 text-sm text-slate-500">{p.client} · {p.domain} · {fmtDot(p.start)} ~ {fmtDot(p.end)} · PM {name(p.pm ?? '')?.name ?? '미지정'}</div>
+        </div>
+        {p.status !== '종료' && (
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="primary" onClick={() => submit(`${p.name} 인력 구성안 만들어 줘`)}>인력 구성</Button>
+            <Button size="sm" onClick={() => submit(`${p.name} 종료 처리`)}>종료 처리</Button>
+          </div>
+        )}
       </Card>
       <Card className="p-5">
-        <SectionTitle right={<Button size="sm" onClick={() => submit(`${p.name} 프로젝트에 투입 등록해 줘`)}>+ 투입 등록</Button>}>투입 인원 {mine.length}명</SectionTitle>
+        <SectionTitle right={<span className="text-xs text-slate-500">충원 {f.have}/{f.need}</span>}>필요 인력</SectionTitle>
         <table className="w-full text-sm">
+          <thead className="text-left text-xs text-slate-500"><tr><th className="py-1.5">역할</th><th>필요 기술</th><th>기간</th><th>배정 / 필요</th><th>배정 인원</th></tr></thead>
           <tbody>
-            {mine.map((a) => {
-              const person = people.find((x) => x.id === a.personId)!
-              return (
-                <tr key={a.id} className="border-t border-slate-100">
-                  <td className="py-2"><button onClick={() => go({ name: 'library', tab: 'people', personId: person.id })} className="font-semibold hover:underline">{person.name}</button> <TypeBadge t={person.type} /></td>
-                  <td className="text-xs">{a.role}</td>
-                  <td className="text-xs">{fmtDot(a.start)} ~ {fmtDot(a.end)}</td>
-                  <td className="text-xs text-slate-500">{orgOf(person)}{person.vendor && ` (${vendors.find((v) => v.name === person.vendor)?.contact ?? ''})`}</td>
-                </tr>
-              )
-            })}
+            {f.rows.map(({ req, assigned, gap }) => (
+              <tr key={req.id} className="border-t border-slate-100 align-top">
+                <td className="py-2 font-medium">{req.role}</td>
+                <td className="py-2 text-xs">{req.skills.map(skillName).join(', ')}</td>
+                <td className="py-2 text-xs whitespace-nowrap">{fmtDot(req.start)} ~ {fmtDot(req.end)}</td>
+                <td className={`py-2 text-xs ${gap && p.status !== '종료' ? 'font-semibold text-amber-700' : ''}`}>{req.count - gap}/{req.count}</td>
+                <td className="py-2 text-xs">
+                  {assigned.map((a) => (
+                    <button key={a.id} onClick={() => go({ name: 'library', tab: 'people', personId: a.personId })} className="mr-2 hover:underline">
+                      {name(a.personId)?.name}{a.start !== req.start || a.end !== req.end ? ` (${fmtDot(a.start)}~${fmtDot(a.end)})` : ''}
+                    </button>
+                  ))}
+                  {!assigned.length && <span className="text-slate-400">-</span>}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
+        {f.unassigned.length > 0 && <div className="mt-2 text-xs text-slate-500">역할 미지정 투입: {f.unassigned.map((a) => name(a.personId)?.name).join(', ')}</div>}
+        {p.status !== '종료' && <div className="mt-3 text-xs text-slate-400">기간 변경은 입력창에서: 예) "{p.name} 종료일 {Number(p.end.slice(5, 7)) % 12 + 1}월 말로 연장"</div>}
       </Card>
     </div>
   )

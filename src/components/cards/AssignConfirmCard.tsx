@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fmtDot, overlaps } from '../../lib/date'
+import { fillOf } from '../../lib/project'
 import { useStore } from '../../store'
 import type { AssignDraft, WorkItem } from '../../types'
 import { Button, Icon } from '../ui'
@@ -15,6 +16,9 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
   const clashes = assignments.filter((a) => a.personId === d.personId && overlaps(a.start, a.end, d.start, d.end))
   const outOfProject = project && (d.start < project.start || d.end > project.end)
   const invalid = !d.personId || !d.projectId || d.start > d.end
+  const fill = project ? fillOf(project, assignments) : undefined
+  // 필요 인력을 지정하지 않았으면 인력의 기술과 맞는 첫 역할을 제안
+  const reqId = d.requirementId ?? (project && person ? project.requirements.find((r) => person.skills.some((s) => r.skills.includes(s.code)))?.id : undefined)
 
   if (work.saved) {
     return (
@@ -48,8 +52,18 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
         <label className="block"><span className="mb-1 block text-[11px] font-medium text-slate-500">종료</span>
           <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} className={input} /></label>
       </div>
-      <label className="block w-40"><span className="mb-1 block text-[11px] font-medium text-slate-500">역할</span>
-        <input value={d.role} onChange={(e) => set({ role: e.target.value })} className={input} /></label>
+      <div className="flex gap-3">
+        {project && project.requirements.length > 0 && (
+          <label className="block w-72"><span className="mb-1 block text-[11px] font-medium text-slate-500">필요 인력 (역할)</span>
+            <select value={reqId ?? ''} onChange={(e) => { const r = project.requirements.find((x) => x.id === e.target.value); set({ requirementId: e.target.value || undefined, role: r ? (r.role === 'PM' ? 'PM' : `${r.role} 담당`) : d.role }) }} className={input}>
+              <option value="">지정 안 함</option>
+              {fill!.rows.map(({ req, have }) => <option key={req.id} value={req.id}>{req.role} ({have}/{req.count})</option>)}
+            </select>
+          </label>
+        )}
+        <label className="block w-40"><span className="mb-1 block text-[11px] font-medium text-slate-500">역할명</span>
+          <input value={d.role} onChange={(e) => set({ role: e.target.value })} className={input} /></label>
+      </div>
 
       <div className="space-y-1.5">
         {clashes.map((a) => (
@@ -70,7 +84,7 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
         <Button onClick={() => setCancelled(true)}>취소</Button>
         <Button variant="primary" disabled={invalid}
-          onClick={() => saveAssignment(work.id, { personId: d.personId!, projectId: d.projectId!, start: d.start, end: d.end, role: d.role })}>
+          onClick={() => saveAssignment(work.id, { personId: d.personId!, projectId: d.projectId!, requirementId: reqId, start: d.start, end: d.end, role: d.role })}>
           <Icon name="check" /> {clashes.length ? '겹침을 확인했고 등록' : '투입 등록'}
         </Button>
       </div>

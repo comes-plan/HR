@@ -1,39 +1,51 @@
 import { useRef } from 'react'
 import { BASE_DATE } from '../data/mock'
+import { findCandidates } from '../lib/availability'
 import { addDays, daysBetween, fmtShort } from '../lib/date'
+import { parseFilters } from '../lib/intent'
+import { fillOf } from '../lib/project'
 import { useStore } from '../store'
 import { Composer } from '../components/Composer'
 import { Card, Icon } from '../components/ui'
 
 const EXAMPLES = [
+  { icon: 'folder', label: '프로젝트 등록', text: '바다생명 보험금 청구 시스템 검증 프로젝트 등록, 2027-03~2027-08, PM 1명 기능 3명 성능 2명' },
+  { icon: 'user', label: '인력 구성안', text: '자차텔레콤 요금 시스템 인력 구성안 만들어 줘' },
   { icon: 'search', label: '인력 찾기', text: '내년 1월부터 6개월, 금융권 성능 테스트 JMeter 5년 이상' },
   { icon: 'doc', label: '제안용 이력서', text: '김도윤 제안용 이력서 만들어 줘' },
   { icon: 'chart', label: '투입 현황', text: '다음 달 투입 현황 보여 줘' },
   { icon: 'check', label: '투입 등록', text: '카타증권 MTS 프로젝트에 이서연 2027-01-04~2027-06-30 투입 등록해 줘' },
+  { icon: 'chart', label: '기간 변경', text: '마바카드 성능 테스트 종료일 5월 말로 연장' },
+  { icon: 'check', label: '종료 처리', text: '다라몰 앱 리뉴얼 QA 종료 처리' },
 ]
+const QUICK = '지금 투입 가능한 인력 찾아 줘'
 
 export function Home() {
   const { submit, people, assignments, projects, go } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
+  const rfpRef = useRef<HTMLInputElement>(null)
 
-  const staff = people.filter((p) => p.type !== '인재풀')
-  const current = (pid: string) => assignments.find((a) => a.personId === pid && a.start <= BASE_DATE && a.end >= BASE_DATE)
-  const idle = staff.filter((p) => !current(p.id))
+  // 홈 숫자는 카드를 눌렀을 때 실행되는 요청과 같은 기준으로 센다
+  const ready = findCandidates(parseFilters(QUICK), people, assignments, projects).filter((c) => c.availability === '즉시 가능')
   const soon = assignments
     .filter((a) => a.end >= BASE_DATE && a.end <= addDays(BASE_DATE, 30))
     .map((a) => ({ a, p: people.find((x) => x.id === a.personId)! }))
   const stale = people.filter((p) => daysBetween(p.updatedAt, BASE_DATE) > 90)
-  const running = projects.filter((p) => p.status === '진행')
+  const short = projects
+    .filter((p) => p.status !== '종료')
+    .map((p) => ({ p, f: fillOf(p, assignments) }))
+    .filter((x) => x.f.gap > 0)
+    .sort((a, b) => a.p.start.localeCompare(b.p.start))
 
   const summary = [
-    { title: '유휴 인원', value: idle.length, items: idle.map((p) => p.name), action: () => submit('지금 투입 가능한 인력 찾아 줘') },
+    { title: '즉시 투입 가능 (향후 3개월)', value: ready.length, items: ready.map((c) => c.person.name), action: () => submit(QUICK) },
     { title: '30일 안에 투입 종료', value: soon.length, items: soon.map(({ a, p }) => `${p.name} (${fmtShort(a.end)})`), action: () => submit('다음 달 투입 현황 보여 줘') },
-    { title: '진행 중 프로젝트', value: running.length, items: running.map((p) => p.client), action: () => go({ name: 'library', tab: 'projects' }) },
-    { title: '이력 갱신 필요', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people' }) },
+    { title: '충원이 덜 된 프로젝트', value: short.length, items: short.map(({ p, f }) => `${p.client} ${f.have}/${f.need}`), action: () => go({ name: 'library', tab: 'projects' }) },
+    { title: '이력 갱신 필요 (90일 이상)', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people' }) },
   ]
 
   return (
-    <div className="mx-auto max-w-3xl px-6 pt-20 pb-16">
+    <div className="mx-auto max-w-3xl px-6 pt-16 pb-16">
       <h1 className="text-center text-2xl font-bold text-brand-900">무엇을 도와드릴까요?</h1>
       <p className="mt-2 text-center text-sm text-slate-500">문장으로 요청하거나 이력서 파일을 끌어다 놓으세요. 결과는 확인 후 저장됩니다.</p>
 
@@ -44,6 +56,10 @@ export function Home() {
           <Icon name="clip" className="h-3.5 w-3.5" /> 이력서 등록
         </button>
         <input ref={fileRef} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) submit('', f); e.target.value = '' }} />
+        <button onClick={() => rfpRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:border-brand-500 hover:text-brand-700">
+          <Icon name="clip" className="h-3.5 w-3.5" /> RFP로 프로젝트 등록
+        </button>
+        <input ref={rfpRef} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) submit('RFP로 프로젝트 등록해 줘', f); e.target.value = '' }} />
         {EXAMPLES.map((e) => (
           <button key={e.label} title={e.text} onClick={() => submit(e.text)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:border-brand-500 hover:text-brand-700">
             <Icon name={e.icon} className="h-3.5 w-3.5" /> {e.label}

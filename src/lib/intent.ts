@@ -4,14 +4,19 @@
  * 결과는 항상 화면에 칩/카드로 보여 주고 사람이 확인한다.
  */
 import { BASE_DATE, DOMAINS, skillCodes } from '../data/mock'
-import type { AssignDraft, Filters, Person, PersonType, Project, RequestKind } from '../types'
+import { ROLE_SKILLS, ROLE_TOOLS } from '../data/generate'
+import type { AssignDraft, Filters, Person, PersonType, Project, ProjectChange, ProjectDraft, RequestKind, Requirement } from '../types'
 import { addDays, addMonths, inferYear, monthEnd, monthStart, nextMonth } from './date'
 
 export function detectKind(text: string, hasFile: boolean): RequestKind {
   const t = text.replace(/\s+/g, ' ')
-  if (hasFile) return 'resume'
+  if (hasFile) return /(rfp|제안요청|요구사항|과업|프로젝트)/i.test(t) ? 'project' : 'resume'
+  if (/(종료 ?처리|종료해|종료시켜|마감 ?처리)/.test(t)) return 'projectClose'
+  if (/(연장|단축)|((종료일|시작일|기간).*(변경|바꿔|로))/.test(t) && !/투입 ?등록/.test(t)) return 'projectChange'
+  if (/(인력 ?구성|구성안|충원)/.test(t)) return 'staffing'
   if (/(제안용|이력서|경력기술서).*(만들|작성|생성|뽑)|(만들|작성).*(이력서|경력기술서)/.test(t)) return 'resumeDoc'
   if (/(투입|배정).*(등록|배정해|넣어|해 ?줘|해줘)/.test(t) && !/현황/.test(t)) return 'assign'
+  if (/프로젝트.*(등록|생성|추가|만들)|(신규|새) ?프로젝트/.test(t)) return 'project'
   if (/(현황|리포트|보고서)/.test(t)) return 'status'
   if (/이력서.*(등록|올)/.test(t)) return 'resume'
   const f = parseFilters(t)
@@ -40,6 +45,14 @@ function parsePeriod(t: string): { start: string; end: string } {
     (m) => `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`,
   )
   if (full.length >= 2) return { start: full[0], end: full[1] }
+
+  // 2027-03~08, 2027.03 ~ 2027.08
+  const ymr = t.match(/(\d{4})[.\-/](\d{1,2})\s*~\s*(?:(\d{4})[.\-/])?(\d{1,2})(?![\d.\-/])/)
+  if (ymr && full.length === 0) {
+    const sy = Number(ymr[1]), sm = Number(ymr[2]), em = Number(ymr[4])
+    const ey = ymr[3] ? Number(ymr[3]) : em < sm ? sy + 1 : sy
+    return { start: monthStart(sy, sm), end: monthEnd(ey, em) }
+  }
 
   // 7/1~12/31
   const md = t.match(/(\d{1,2})\/(\d{1,2})\s*~\s*(\d{1,2})\/(\d{1,2})/)
@@ -123,11 +136,83 @@ export function findPerson(text: string, people: Person[]): Person | undefined {
 }
 
 export function findProject(text: string, projects: Project[]): Project | undefined {
-  return (
-    projects.find((p) => text.includes(p.name)) ??
-    projects.find((p) => text.includes(p.client)) ??
-    projects.find((p) => p.name.split(' ').some((w) => w.length >= 3 && text.includes(w)))
-  )
+  const exact = projects.find((p) => text.includes(p.name))
+  if (exact) return exact
+  // 프로젝트 이름의 단어가 많이 겹칠수록 우선, 같으면 종료되지 않은 것 우선
+  const score = (p: Project) => p.name.split(' ').filter((w) => w.length >= 2 && text.includes(w)).length + (text.includes(p.client) ? 1 : 0)
+  const ranked = projects
+    .map((p) => ({ p, s: score(p) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || Number(a.p.status === '종료') - Number(b.p.status === '종료'))
+  return ranked[0]?.p
+}
+
+const ROLE_WORDS: [RegExp, string][] = [
+  [/PM/i, 'PM'], [/성능/, '성능 테스트'], [/기능/, '기능 테스트'], [/자동화/, '테스트 자동화'], [/모바일|앱/, '모바일 앱 테스트'], [/보안/, '보안 테스트'],
+]
+
+export function inferDomain(text: string): string | undefined {
+  const d = DOMAINS.find((x) => text.includes(x))
+  if (d) return d
+  if (/(은행|카드|증권|생명|보험|캐피탈|저축)/.test(text)) return '금융'
+  if (/(몰|마켓|쇼핑|커머스)/.test(text)) return '커머스'
+  if (/(공단|시청|교육청|공사|구청|도청)/.test(text)) return '공공'
+  if (/(텔레콤|통신)/.test(text)) return '통신'
+  if (/(전자|모터스|제조|화학)/.test(text)) return '제조'
+  if (/(병원|의료원)/.test(text)) return '의료'
+  return undefined
+}
+
+/** "바다생명 보험금 청구 시스템 검증 프로젝트 등록, 2027-03~08, 기능 3명 성능 2명 PM 1명" */
+export function parseProjectDraft(text: string): ProjectDraft {
+  const t = text.replace(/\s+/g, ' ')
+  const low: string[] = []
+  const name = t.split(/[,，]/)[0].replace(/(신규|새)\s*/g, '').replace(/프로젝트\s*(등록|생성|추가|만들어)?\s*(해\s*줘|해줘|하기)?/g, '').trim()
+  const isCommand = !name || /^(RFP|제안요청서|요구사항)\S*$/i.test(name)
+  if (isCommand) low.push('name')
+  const client = isCommand ? '' : (name.split(' ')[0] ?? '')
+  const domain = inferDomain(t)
+  if (!domain) low.push('domain')
+  const hasPeriod = /(\d+월|개월|\d{4}[.\-/]|\d+\/\d+)/.test(t)
+  if (!hasPeriod) low.push('period')
+  const { start, end } = parsePeriod(t)
+  const tools = matchSkills(t)
+  const reqs: Requirement[] = []
+  for (const m of t.matchAll(/(PM|성능|기능|자동화|모바일|앱|보안)\s*(?:테스트|테스터|담당|인력)?\s*(\d+)\s*명/gi)) {
+    const role = ROLE_WORDS.find(([re]) => re.test(m[1]))![1]
+    const skills = [...new Set([...ROLE_SKILLS[role], ...tools.filter((c) => ROLE_TOOLS[role]?.includes(c))])]
+    reqs.push({ id: `NEW-R${reqs.length}`, role, skills, count: Number(m[2]), start, end })
+  }
+  if (!reqs.length) {
+    low.push('requirements')
+    reqs.push({ id: 'NEW-R0', role: '기능 테스트', skills: ['FUNC'], count: 2, start, end })
+  }
+  return { name: isCommand ? '' : name, client, domain: domain ?? '금융', start, end, requirements: reqs, lowConfidence: low }
+}
+
+/** "카타증권 MTS 종료일 7월 말로 연장", "마바카드 2개월 연장", "... 종료일 2027-03-31로 변경" */
+export function parseChange(text: string, projects: Project[]): ProjectChange {
+  const p = findProject(text, projects)
+  const field: ProjectChange['field'] = /시작/.test(text) ? 'start' : 'end'
+  const base = p ? (field === 'end' ? p.end : p.start) : BASE_DATE
+  let value = base
+  const full = text.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/)
+  const plusM = text.match(/(\d{1,2})\s*개월\s*(연장|단축)/)
+  const mm = text.match(/(\d{1,2})월\s*(말|초|\d{1,2}일)?/)
+  if (full) value = `${full[1]}-${full[2].padStart(2, '0')}-${full[3].padStart(2, '0')}`
+  else if (plusM) {
+    const n = Number(plusM[1]) * (plusM[2] === '단축' ? -1 : 1)
+    const [y, m] = base.split('-').map(Number)
+    const d = new Date(y, m - 1 + n, 1)
+    value = field === 'end' ? monthEnd(d.getFullYear(), d.getMonth() + 1) : monthStart(d.getFullYear(), d.getMonth() + 1)
+  } else if (mm) {
+    const m = Number(mm[1])
+    let y = Number(base.slice(0, 4))
+    const make = (yy: number) => (field === 'end' && mm[2] !== '초' ? monthEnd(yy, m) : monthStart(yy, m))
+    if (p && make(y) < p.start) y += 1
+    value = make(y)
+  }
+  return { projectId: p?.id, field, value }
 }
 
 export function parseStatusMonth(text: string): string {
