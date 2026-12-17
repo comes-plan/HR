@@ -7,7 +7,8 @@ import type { Person, Project, ProjectDraft, Requirement } from '../types'
 import { Modal } from './Modal'
 import { PersonForm } from './PersonForm'
 import { ProjectForm } from './ProjectForm'
-import { AvailabilityBadge, Button, Icon } from './ui'
+import { adjustedAssignmentsError, assignPeriodError, projectError } from '../lib/project'
+import { AvailabilityBadge, Button, ErrorNote, Icon } from './ui'
 
 const blankPerson = (): Person => ({
   id: '', name: '', type: '정규직', title: '선임', email: '', phone: '', careerYears: 0,
@@ -56,7 +57,8 @@ export function ProjectEditModal({ project, onClose, onSaved }: { project?: Proj
         })
         .filter((u) => u.start !== u.a.start || u.end !== u.a.end)
     : []
-  const ok = d.name.trim() && d.start <= d.end && d.requirements.length > 0
+  const err = projectError(d) ?? adjustedAssignmentsError(updates.map((u) => ({ start: u.start, end: u.end, name: people.find((p) => p.id === u.a.personId)?.name })))
+  const ok = !err
 
   const save = () => {
     const requirements: Requirement[] = d.requirements
@@ -76,6 +78,7 @@ export function ProjectEditModal({ project, onClose, onSaved }: { project?: Proj
       footer={<><Button onClick={onClose}>취소</Button><Button variant="primary" disabled={!ok} onClick={save}><Icon name="check" /> 저장</Button></>}
     >
       <ProjectForm value={d} onChange={set} excludeProjectId={project?.id} />
+      <div className="mt-3"><ErrorNote msg={err} /></div>
       {updates.length > 0 && (
         <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
           <div className="mb-1 font-semibold">기간 변경으로 함께 바뀌는 투입 {updates.length}명</div>
@@ -102,12 +105,13 @@ export function AssignModal({ project, req, onClose }: { project: Project; req: 
   const sel = list.find((x) => x.p.id === pid)
   const clash = sel ? assignments.filter((a) => a.personId === pid && overlaps(a.start, a.end, start, end)) : []
   const input = 'w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500'
+  const periodErr = assignPeriodError(start, end, project)
 
   return (
     <Modal
       title={`${req.role} 배정: ${project.name}`}
       onClose={onClose}
-      footer={<><Button onClick={onClose}>취소</Button><Button variant="primary" disabled={!pid || start > end} onClick={() => { addAssignment({ personId: pid, projectId: project.id, requirementId: req.id, start, end, role: req.role === 'PM' ? 'PM' : `${req.role} 담당` }); onClose() }}><Icon name="check" /> {clash.length ? '겹침을 확인했고 배정' : '배정'}</Button></>}
+      footer={<><Button onClick={onClose}>취소</Button><Button variant="primary" disabled={!pid || !!periodErr} onClick={() => { addAssignment({ personId: pid, projectId: project.id, requirementId: req.id, start, end, role: req.role === 'PM' ? 'PM' : `${req.role} 담당` }); onClose() }}><Icon name="check" /> {clash.length ? '겹침을 확인했고 배정' : '배정'}</Button></>}
     >
       <div className="space-y-3">
         <label className="block"><span className="mb-0.5 block text-[11px] text-slate-500">인력 (기술이 맞는 사람이 위)</span>
@@ -123,6 +127,7 @@ export function AssignModal({ project, req, onClose }: { project: Project; req: 
         {sel && (
           <div className="flex items-center gap-2 text-xs"><AvailabilityBadge a={sel.av.availability} /> <span className="text-slate-600">{sel.av.note}</span></div>
         )}
+        <ErrorNote msg={periodErr} />
         {clash.map((a) => (
           <div key={a.id} className="rounded bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">기간이 겹치는 투입: {projects.find((x) => x.id === a.projectId)?.name} ({fmtDot(a.start)} ~ {fmtDot(a.end)})</div>
         ))}

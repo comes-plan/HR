@@ -44,6 +44,7 @@ export function ResumeExtractCard({ work }: { work: WorkItem }) {
             <h4 className="text-sm font-semibold">원문</h4>
             <span className="text-[11px] text-slate-400">{ex.fileName}</span>
           </div>
+          <div className="mb-2 rounded-md bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-500">목업: 첨부한 파일을 읽지 않고, 준비된 샘플로 초안을 만듭니다.</div>
           <pre className="sticky top-4 max-h-[720px] overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-xs leading-relaxed text-slate-600">{ex.rawText}</pre>
         </div>
 

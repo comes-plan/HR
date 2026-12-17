@@ -4,7 +4,8 @@ import { ROLE_DESC, ROLE_TOOLS } from '../../data/generate'
 import { fmtDot } from '../../lib/date'
 import { skillName, useStore } from '../../store'
 import type { ProjectHistory, WorkItem } from '../../types'
-import { Button, Icon } from '../ui'
+import { closeDateError } from '../../lib/project'
+import { Button, ErrorNote, Icon } from '../ui'
 import { ProjectPicker } from './StaffingCard'
 
 export function ProjectCloseCard({ work }: { work: WorkItem }) {
@@ -52,6 +53,7 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
 
   const rows = initial.map((r) => ({ ...r, ...(edits[r.personId] ?? { include: true, description: r.item.description }) }))
   const early = closeDate < project.end
+  const dateErr = closeDateError(closeDate, project)
 
   return (
     <div className="space-y-4">
@@ -59,7 +61,8 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
         <div className="flex-1"><b>{project.name}</b><div className="text-xs text-slate-500">예정 기간 {fmtDot(project.start)} ~ {fmtDot(project.end)}</div></div>
         <label className="text-xs text-slate-600">종료일 <input type="date" value={closeDate} onChange={(e) => { setCloseDate(e.target.value); setEdits({}) }} className="ml-1 rounded border border-slate-200 px-2 py-1" /></label>
       </div>
-      {early && <div className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">예정 종료일보다 이릅니다. 투입 종료일도 {fmtDot(closeDate)}로 줄어듭니다.</div>}
+      <ErrorNote msg={dateErr} />
+      {early && !dateErr && <div className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">예정 종료일보다 이릅니다. 투입 종료일도 {fmtDot(closeDate)}로 줄어듭니다.</div>}
       <div>
         <h4 className="mb-1.5 text-sm font-semibold">프로젝트 이력 초안 {rows.filter((r) => r.include).length}건 <span className="font-normal text-slate-400">(수행 내용은 AI 초안, 수정 가능)</span></h4>
         <div className="space-y-1.5">
@@ -76,7 +79,7 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
       </div>
       <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">확인하면 프로젝트가 '종료'로 바뀌고, 체크한 인원의 프로젝트 이력에 추가됩니다.</span>
-        <Button variant="primary" onClick={() => closeProject(work.id, project.id, closeDate, rows.filter((r) => r.include).map((r) => ({ personId: r.personId, item: { ...r.item, description: r.description } })))}>
+        <Button variant="primary" disabled={!!dateErr} onClick={() => closeProject(work.id, project.id, closeDate, rows.filter((r) => r.include).map((r) => ({ personId: r.personId, item: { ...r.item, description: r.description } })))}>
           <Icon name="check" /> 확인 후 종료 처리
         </Button>
       </div>

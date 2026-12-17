@@ -5,7 +5,7 @@
  */
 import { BASE_DATE, DOMAINS, skillCodes } from '../data/mock'
 import { ROLE_SKILLS, ROLE_TOOLS } from '../data/generate'
-import type { AssignDraft, Filters, Person, PersonType, Project, ProjectChange, ProjectDraft, RequestKind, Requirement } from '../types'
+import type { Assignment, AssignDraft, Filters, Person, PersonType, Project, ProjectChange, ProjectDraft, RequestKind, Requirement } from '../types'
 import { addDays, addMonths, fromISO, inferYear, monthEnd, monthStart, nextMonth } from './date'
 
 export function detectKind(text: string, hasFile: boolean): RequestKind {
@@ -14,6 +14,8 @@ export function detectKind(text: string, hasFile: boolean): RequestKind {
   // 근태 / 휴가는 그룹웨어 데이터라 아직 연동되지 않음
   if (/(휴가|연차|반차|병가|휴무|근태|출퇴근|출근|퇴근)/.test(t)) return 'attendance'
   if (/(종료 ?처리|종료해|종료시켜|마감 ?처리)/.test(t)) return 'projectClose'
+  // 개인 투입 기간 변경("이서연 투입 3월 말까지 연장")은 프로젝트 기간 변경보다 먼저 본다
+  if (/투입/.test(t) && /(연장|단축|기간.*(변경|바꿔))/.test(t) && !/투입 ?(등록|인원)/.test(t)) return 'assignChange'
   if (/(연장|단축)|((종료일|시작일|기간).*(변경|바꿔|로))/.test(t) && !/투입 ?등록/.test(t)) return 'projectChange'
   if (/(인력 ?구성|구성안|충원)/.test(t)) return 'staffing'
   if (/(제안용|이력서|경력기술서).*(만들|작성|생성|뽑)|(만들|작성).*(이력서|경력기술서)/.test(t)) return 'resumeDoc'
@@ -81,11 +83,11 @@ function parsePeriod(t: string): { start: string; end: string } {
     const { y, m } = nextMonth()
     start = monthStart(y, m)
   } else {
-    const mm = t.match(/(내년 ?)?(\d{1,2})월/)
+    const mm = t.match(/(?:(\d{4})년 ?|(내년) ?)?(\d{1,2})월(?: ?(\d{1,2})일)?/)
     if (mm) {
-      const m = Number(mm[2])
-      const y = mm[1] ? Number(BASE_DATE.slice(0, 4)) + 1 : inferYear(m)
-      start = monthStart(y, m)
+      const m = Number(mm[3])
+      const y = mm[1] ? Number(mm[1]) : mm[2] ? Number(BASE_DATE.slice(0, 4)) + 1 : inferYear(m)
+      start = mm[4] ? `${y}-${String(m).padStart(2, '0')}-${mm[4].padStart(2, '0')}` : monthStart(y, m)
     }
   }
   if (/이번 ?주/.test(t)) start = BASE_DATE
@@ -106,9 +108,20 @@ function parseExclusions(t: string): PersonType[] {
   return [...new Set(ex)]
 }
 
-function parseMinYears(t: string): number | undefined {
+function parseMinYears(t: string): { minYears?: number; yearsSkill?: string } {
   const m = t.match(/(?<!\d)(\d{1,2})\s*년\s*(이상|\+|차 이상)/)
-  return m ? Number(m[1]) : undefined
+  if (!m) return {}
+  // 연수 바로 앞에 기술명이 있으면 그 기술의 연수 조건 (예: "JMeter 5년 이상")
+  const before = t.slice(0, m.index).toLowerCase()
+  let yearsSkill: string | undefined
+  let best = -1
+  for (const s of skillCodes) {
+    for (const syn of s.synonyms) {
+      const i = before.lastIndexOf(syn.toLowerCase())
+      if (i >= 0 && i + syn.length >= before.trimEnd().length - 1 && i > best) { best = i; yearsSkill = s.code }
+    }
+  }
+  return { minYears: Number(m[1]), yearsSkill }
 }
 
 function parseDomain(t: string): string | undefined {
@@ -121,7 +134,7 @@ export function parseFilters(text: string): Filters {
     ...parsePeriod(t),
     skills: matchSkills(t),
     domain: parseDomain(t),
-    minYears: parseMinYears(t),
+    ...parseMinYears(t),
     excludeTypes: parseExclusions(t),
   }
 }
@@ -139,6 +152,7 @@ export function refineFilters(prev: Filters, text: string): Filters {
     skills: [...new Set([...prev.skills, ...next.skills])].filter((s) => !removeSkills.includes(s)),
     domain: next.domain ?? prev.domain,
     minYears: next.minYears ?? prev.minYears,
+    yearsSkill: next.minYears ? next.yearsSkill : prev.yearsSkill,
     excludeTypes: [...new Set([...prev.excludeTypes, ...next.excludeTypes])],
   }
 }
@@ -203,37 +217,67 @@ export function parseProjectDraft(text: string): ProjectDraft {
 }
 
 /** "카타증권 MTS 종료일 7월 말로 연장", "마바카드 2개월 연장", "... 종료일 2027-03-31로 변경" */
+/**
+ * 기준 날짜(base)를 문장에 맞게 바꾼다. 기간 변경(프로젝트 / 개인 투입)이 같은 규칙을 쓴다.
+ * "2027-05-10", "2개월 연장", "5월 10일", "5월 말", "2027년 5월 초" 등. notBefore보다 앞이면 다음 해로 본다.
+ */
+function resolveDate(text: string, field: 'start' | 'end', base: string, notBefore?: string): string {
+  const full = text.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/)
+  const plusM = text.match(/(\d{1,2})\s*개월\s*(연장|단축)/)
+  const mm = text.match(/(?:(\d{4})년\s*)?(\d{1,2})월\s*(말|초|(\d{1,2})일)?/)
+  if (full) return `${full[1]}-${full[2].padStart(2, '0')}-${full[3].padStart(2, '0')}`
+  if (plusM) {
+    const n = Number(plusM[1]) * (plusM[2] === '단축' ? -1 : 1)
+    const [y, m] = base.split('-').map(Number)
+    const d = new Date(y, m - 1 + n, 1)
+    return field === 'end' ? monthEnd(d.getFullYear(), d.getMonth() + 1) : monthStart(d.getFullYear(), d.getMonth() + 1)
+  }
+  if (mm) {
+    const m = Number(mm[2])
+    let y = mm[1] ? Number(mm[1]) : Number(base.slice(0, 4))
+    const make = (yy: number) =>
+      mm[4] ? `${yy}-${String(m).padStart(2, '0')}-${mm[4].padStart(2, '0')}`
+        : field === 'end' && mm[3] !== '초' ? monthEnd(yy, m) : monthStart(yy, m)
+    if (!mm[1] && notBefore && make(y) < notBefore) y += 1
+    return make(y)
+  }
+  return base
+}
+
 export function parseChange(text: string, projects: Project[]): ProjectChange {
   const p = findProject(text, projects)
   const field: ProjectChange['field'] = /시작/.test(text) ? 'start' : 'end'
   const base = p ? (field === 'end' ? p.end : p.start) : BASE_DATE
-  let value = base
-  const full = text.match(/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/)
-  const plusM = text.match(/(\d{1,2})\s*개월\s*(연장|단축)/)
-  const mm = text.match(/(\d{1,2})월\s*(말|초|\d{1,2}일)?/)
-  if (full) value = `${full[1]}-${full[2].padStart(2, '0')}-${full[3].padStart(2, '0')}`
-  else if (plusM) {
-    const n = Number(plusM[1]) * (plusM[2] === '단축' ? -1 : 1)
-    const [y, m] = base.split('-').map(Number)
-    const d = new Date(y, m - 1 + n, 1)
-    value = field === 'end' ? monthEnd(d.getFullYear(), d.getMonth() + 1) : monthStart(d.getFullYear(), d.getMonth() + 1)
-  } else if (mm) {
-    const m = Number(mm[1])
-    let y = Number(base.slice(0, 4))
-    const make = (yy: number) => (field === 'end' && mm[2] !== '초' ? monthEnd(yy, m) : monthStart(yy, m))
-    if (p && make(y) < p.start) y += 1
-    value = make(y)
+  return { projectId: p?.id, field, value: resolveDate(text, field, base, p?.start) }
+}
+
+/** 개인 투입 기간 변경: "이서연 투입 3월 말까지 연장" */
+export function parseAssignChange(text: string, people: Person[], projects: Project[], assignments: Assignment[]): AssignDraft {
+  const person = findPerson(text, people)
+  const live = assignments
+    .filter((a) => a.personId === person?.id && a.end >= BASE_DATE && projects.find((p) => p.id === a.projectId)?.status !== '종료')
+    .sort((a, b) => a.end.localeCompare(b.end))
+  // 프로젝트 이름이 문장에 있으면 그 투입, 없으면 가장 먼저 끝나는 투입
+  const named = live.find((a) => { const p = projects.find((x) => x.id === a.projectId); return !!p && p.name.split(' ').some((w) => w.length >= 2 && text.includes(w)) })
+  const a = named ?? live[0]
+  const pr = projects.find((p) => p.id === a?.projectId)
+  const field = /시작/.test(text) ? 'start' : 'end'
+  const start = a ? (field === 'start' ? resolveDate(text, 'start', a.start, a.start) : a.start) : BASE_DATE
+  const end = a ? (field === 'end' ? resolveDate(text, 'end', a.end, a.start) : a.end) : BASE_DATE
+  return {
+    assignmentId: a?.id, personId: person?.id, personName: person?.name ?? '', projectId: pr?.id, projectName: pr?.name ?? '',
+    requirementId: a?.requirementId, start, end, role: a?.role ?? '',
   }
-  return { projectId: p?.id, field, value }
 }
 
 export function parseStatusMonth(text: string): string {
   if (/이번 ?달/.test(text)) return BASE_DATE.slice(0, 8) + '01'
   if (/(지난|저번) ?달|전월/.test(text)) return addMonths(BASE_DATE.slice(0, 8) + '01', -1)
-  const mm = text.match(/(\d{1,2})월/)
+  const mm = text.match(/(?:(\d{4})년 ?|(내년) ?)?(\d{1,2})월/)
   if (mm) {
-    const m = Number(mm[1])
-    return monthStart(inferYear(m), m)
+    const m = Number(mm[3])
+    const y = mm[1] ? Number(mm[1]) : mm[2] ? Number(BASE_DATE.slice(0, 4)) + 1 : inferYear(m)
+    return monthStart(y, m)
   }
   const { y, m } = nextMonth()
   return monthStart(y, m)

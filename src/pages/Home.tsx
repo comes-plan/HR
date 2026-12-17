@@ -1,9 +1,8 @@
 import { useRef } from 'react'
-import { BASE_DATE } from '../data/mock'
-import { findCandidates, updateNeed } from '../lib/availability'
-import { addDays, fmtShort } from '../lib/date'
+import { endingSoon, findCandidates, updateNeed } from '../lib/availability'
+import { fmtShort } from '../lib/date'
 import { parseFilters } from '../lib/intent'
-import { fillOf, isLive } from '../lib/project'
+import { fillOf } from '../lib/project'
 import { useStore } from '../store'
 import { Composer } from '../components/Composer'
 import { Card, Icon } from '../components/ui'
@@ -26,10 +25,10 @@ export function Home() {
   const rfpRef = useRef<HTMLInputElement>(null)
 
   // 홈 숫자는 카드를 눌렀을 때 실행되는 요청과 같은 기준으로 센다
-  const ready = findCandidates(parseFilters(QUICK), people, assignments, projects).filter((c) => c.availability === '즉시 가능')
-  const soon = assignments
-    .filter((a) => isLive(a, projects) && a.end <= addDays(BASE_DATE, 30))
-    .map((a) => ({ a, p: people.find((x) => x.id === a.personId)! }))
+  const ready = findCandidates(parseFilters(QUICK), people, assignments, projects).filter((c) => c.availability === '즉시 가능' && !c.gaps.length)
+  const soon = people
+    .map((p) => ({ p, a: endingSoon(p, assignments, projects) }))
+    .filter((x): x is { p: typeof x.p; a: NonNullable<typeof x.a> } => !!x.a)
   const stale = people.filter((p) => updateNeed(p, assignments, projects))
   const short = projects
     .filter((p) => p.status !== '종료')
@@ -39,9 +38,9 @@ export function Home() {
 
   const summary = [
     { title: '즉시 투입 가능 (향후 3개월)', value: ready.length, items: ready.map((c) => c.person.name), action: () => submit(QUICK) },
-    { title: '30일 안에 투입 종료', value: soon.length, items: soon.map(({ a, p }) => `${p.name} (${fmtShort(a.end)})`), action: () => submit('다음 달 투입 현황 보여 줘') },
+    { title: '30일 안에 투입 종료', value: soon.length, items: soon.map(({ a, p }) => `${p.name} (${fmtShort(a.end)})`), action: () => go({ name: 'library', tab: 'people', preset: 'ending' }) },
     { title: '충원이 덜 된 프로젝트', value: short.length, items: short.map(({ p, f }) => `${p.client} ${f.have}/${f.need}`), action: () => go({ name: 'library', tab: 'projects' }) },
-    { title: '이력 갱신 / 확인 필요', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people', staleOnly: true }) },
+    { title: '이력 갱신 / 확인 필요', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people', preset: 'stale' }) },
   ]
 
   return (

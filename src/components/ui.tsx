@@ -105,3 +105,13 @@ export function printElement(el: HTMLElement | null) {
   window.addEventListener('afterprint', done)
   window.print()
 }
+
+/** 저장을 막는 검증 오류 한 줄 */
+export function ErrorNote({ msg }: { msg: string | null | undefined }) {
+  if (!msg) return null
+  return (
+    <div className="flex items-center gap-2 rounded-md bg-rose-50 px-3 py-2 text-xs text-rose-700">
+      <Icon name="alert" className="h-3.5 w-3.5 shrink-0" /> {msg}
+    </div>
+  )
+}

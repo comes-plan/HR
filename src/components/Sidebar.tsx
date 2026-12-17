@@ -39,6 +39,7 @@ export function Sidebar() {
       </nav>
       <div className="space-y-1 border-t border-white/10 px-5 py-4 text-[11px] text-slate-400">
         <div>기준일 {fmtDot(BASE_DATE)}</div>
+        <div className="text-amber-300/80">목업 데이터 / 새로고침하면 초기화</div>
         <div className="flex items-center gap-1.5">
           <Icon name="user" className="h-3.5 w-3.5" /> 인사 관리자
         </div>
@@ -50,7 +51,7 @@ export function Sidebar() {
       <button onClick={() => go({ name: 'home' })} className="text-base font-bold tracking-tight text-white">
         COMES <span className="text-gold-400">HR</span>
       </button>
-      <span className="text-[11px] text-slate-400">기준일 {fmtDot(BASE_DATE)}</span>
+      <span className="text-right text-[11px] leading-tight text-slate-400">기준일 {fmtDot(BASE_DATE)}<br /><span className="text-amber-300/80">목업 / 새로고침 시 초기화</span></span>
     </header>
     <nav className="fixed inset-x-0 bottom-0 z-40 grid h-14 grid-cols-4 border-t border-slate-200 bg-white md:hidden">
       {NAV.map((n) => {

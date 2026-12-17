@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BASE_DATE } from '../data/mock'
 import { fillOf, isLive } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
-import { workState, updateNeed, type WorkState } from '../lib/availability'
+import { endingSoon, workState, updateNeed, type WorkState } from '../lib/availability'
 import { addDays, fmtDot } from '../lib/date'
 import { orgOf, skillName, useStore, type Page } from '../store'
 import type { PersonType, Project, Requirement } from '../types'
@@ -31,25 +31,25 @@ export function Library({ page }: { page: LibPage }) {
           </button>
         ))}
       </div>
-      {page.tab === 'people' && (page.personId ? <PersonDetail id={page.personId} /> : <PeopleList key={page.staleOnly ? 's' : 'a'} staleOnly={page.staleOnly} />)}
+      {page.tab === 'people' && (page.personId ? <PersonDetail id={page.personId} /> : <PeopleList key={page.preset ?? 'all'} preset={page.preset} />)}
       {page.tab === 'projects' && (page.projectId ? <ProjectDetail id={page.projectId} /> : <ProjectList />)}
       {page.tab === 'artifacts' && <Artifacts />}
     </div>
   )
 }
 
-type StateFilter = '' | WorkState | '대기 (예정 없음)'
+type StateFilter = '' | WorkState | '30일 안에 종료' | '대기 (예정 없음)'
 
-function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
+function PeopleList({ preset }: { preset?: 'stale' | 'ending' }) {
   const { people, assignments, projects, go } = useStore()
   const [q, setQ] = useState('')
   const [type, setType] = useState<PersonType | ''>('')
-  const [state, setState] = useState<StateFilter>('')
-  const [stale, setStale] = useState(staleOnly)
+  const [state, setState] = useState<StateFilter>(preset === 'ending' ? '30일 안에 종료' : '')
+  const [stale, setStale] = useState(preset === 'stale')
   const rows = people
     .filter((p) => (!type || p.type === type) && (!q || p.name.includes(q) || p.skills.some((s) => skillName(s.code).toLowerCase().includes(q.toLowerCase()))))
     .map((p) => ({ p, w: workState(p, assignments, projects), need: updateNeed(p, assignments, projects) }))
-    .filter(({ w }) => !state || (state === '대기 (예정 없음)' ? w.state === '대기' && w.idle : w.state === state))
+    .filter(({ p, w }) => !state || (state === '대기 (예정 없음)' ? w.state === '대기' && w.idle : state === '30일 안에 종료' ? !!endingSoon(p, assignments, projects) : w.state === state))
     .filter(({ need }) => !stale || need)
   const [adding, setAdding] = useState(false)
   return (
@@ -64,7 +64,7 @@ function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
           <option value="">전체 구분</option><option>정규직</option><option>프리랜서</option><option>인재풀</option>
         </select>
         <select value={state} onChange={(e) => setState(e.target.value as StateFilter)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-          <option value="">전체 상태</option><option>투입 중</option><option>대기</option><option>대기 (예정 없음)</option>
+          <option value="">전체 상태</option><option>투입 중</option><option>30일 안에 종료</option><option>대기</option><option>대기 (예정 없음)</option>
         </select>
         <label className="flex items-center gap-1.5 px-1 text-sm text-slate-600"><input type="checkbox" checked={stale} onChange={(e) => setStale(e.target.checked)} /> 갱신 / 확인 필요만</label>
         <span className="ml-auto text-xs text-slate-500">{rows.length}명</span>

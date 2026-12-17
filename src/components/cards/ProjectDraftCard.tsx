@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useStore } from '../../store'
 import type { ProjectDraft, WorkItem } from '../../types'
 import { ProjectForm } from '../ProjectForm'
-import { Button, Icon } from '../ui'
+import { projectError } from '../../lib/project'
+import { Button, ErrorNote, Icon } from '../ui'
 
 export function ProjectDraftCard({ work }: { work: WorkItem }) {
   const { saveProject, projects, submit, go } = useStore()
@@ -37,14 +38,16 @@ export function ProjectDraftCard({ work }: { work: WorkItem }) {
         <div className="grid gap-5 lg:grid-cols-[2fr_3fr]">
           <div>
             <div className="mb-2 flex items-center justify-between"><h4 className="text-sm font-semibold">원문</h4><span className="text-[11px] text-slate-400">{d.fileName}</span></div>
+            {d.fileName && <div className="mb-2 rounded-md bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-500">목업: 첨부한 파일을 읽지 않고, 준비된 샘플로 초안을 만듭니다.</div>}
             <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-sans text-xs leading-relaxed text-slate-600">{d.rawText}</pre>
           </div>
           {form}
         </div>
       ) : form}
+      <ErrorNote msg={projectError(d)} />
       <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">노란색 항목은 AI가 추정한 값입니다. 확인 후 등록하세요. 인력 배정은 등록 다음 단계에서 합니다.</span>
-        <Button variant="primary" disabled={!d.name || d.start > d.end || !d.requirements.length} onClick={() => saveProject(work.id, d)}>
+        <Button variant="primary" disabled={!!projectError(d)} onClick={() => saveProject(work.id, d)}>
           <Icon name="check" /> 확인 후 등록
         </Button>
       </div>

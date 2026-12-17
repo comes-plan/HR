@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { fmtDot } from '../../lib/date'
 import { useStore } from '../../store'
 import type { WorkItem } from '../../types'
-import { Button, Icon } from '../ui'
+import { adjustedAssignmentsError } from '../../lib/project'
+import { Button, ErrorNote, Icon } from '../ui'
 import { ProjectPicker } from './StaffingCard'
 
 export function ProjectChangeCard({ work }: { work: WorkItem }) {
@@ -39,6 +40,7 @@ export function ProjectChangeCard({ work }: { work: WorkItem }) {
     return { a, start, end, changed: start !== a.start || end !== a.end, forced: (ch.field === 'end' && a.end > value) || (ch.field === 'start' && a.start < value) }
   })
   const changed = rows.filter((r) => r.changed)
+  const adjErr = adjustedAssignmentsError(changed.map((r) => ({ start: r.start, end: r.end, name: people.find((p) => p.id === r.a.personId)?.name })))
 
   return (
     <div className="space-y-4">
@@ -71,8 +73,9 @@ export function ProjectChangeCard({ work }: { work: WorkItem }) {
           </table>
         )}
       </div>
+      <ErrorNote msg={adjErr} />
       <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-        <Button variant="primary" disabled={invalid}
+        <Button variant="primary" disabled={invalid || !!adjErr}
           onClick={() => changeProject(work.id, project.id, { [ch.field]: value }, changed.map((r) => ({ id: r.a.id, start: r.start, end: r.end })))}>
           <Icon name="check" /> 확인 후 변경
         </Button>

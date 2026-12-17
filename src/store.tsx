@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as mock from './data/mock'
-import { detectKind, findPerson, findProject, parseAssign, parseChange, parseFilters, parseProjectDraft, parseStatusMonth, refineFilters } from './lib/intent'
+import { detectKind, findPerson, findProject, parseAssign, parseAssignChange, parseChange, parseFilters, parseProjectDraft, parseStatusMonth, refineFilters } from './lib/intent'
 import { statusByDate } from './lib/project'
 import { careerYearsOf } from './lib/career'
 import { BASE_DATE } from './data/base'
@@ -9,7 +9,7 @@ import type { Artifact, Assignment, Filters, Person, Project, ProjectDraft, Proj
 export type Page =
   | { name: 'home' }
   | { name: 'work'; focusId?: string; highlight?: boolean }
-  | { name: 'library'; tab: 'people' | 'projects' | 'artifacts'; personId?: string; projectId?: string; staleOnly?: boolean }
+  | { name: 'library'; tab: 'people' | 'projects' | 'artifacts'; personId?: string; projectId?: string; preset?: 'stale' | 'ending' }
   | { name: 'admin' }
 
 const STEPS: Record<WorkItem['kind'], string[]> = {
@@ -18,6 +18,7 @@ const STEPS: Record<WorkItem['kind'], string[]> = {
   resumeDoc: ['대상 인력 확인', '이력 / 프로젝트 조회', '제안용 양식으로 문서 구성'],
   status: ['대상 기간 확인', '투입 데이터 집계', '리포트 구성'],
   assign: ['요청 문장 해석 (AI)', '인력 / 프로젝트 확인', '기존 투입과 기간 겹침 확인'],
+  assignChange: ['요청 문장 해석 (AI)', '대상 투입 찾기', '프로젝트 기간 / 겹침 확인'],
   project: ['요청 / 문서에서 프로젝트 정보 추출 (AI)', '필요 인력(역할 / 기술 / 인원 / 기간) 정리', '기존 프로젝트와 중복 확인'],
   staffing: ['필요 인력과 현재 배정 확인', '역할별 후보 조회 (기술 / 기간 / 도메인)', '가용성 기준 정렬'],
   projectChange: ['요청 문장 해석 (AI)', '변경 전 / 후 비교', '영향받는 투입 확인'],
@@ -72,6 +73,7 @@ interface Store {
   saveAssignment: (workId: string, a: Omit<Assignment, 'id'>) => void
   saveProject: (workId: string, d: ProjectDraft) => void
   assignMany: (workId: string, list: Omit<Assignment, 'id'>[]) => void
+  changeAssignment: (workId: string, id: string, start: string, end: string) => void
   changeProject: (workId: string, projectId: string, patch: Partial<Pick<Project, 'start' | 'end'>>, updates: Pick<Assignment, 'id' | 'start' | 'end'>[]) => void
   closeProject: (workId: string, projectId: string, closeDate: string, histories: { personId: string; item: ProjectHistory }[]) => void
   /* 자료실 직접 입력 */
@@ -124,6 +126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (kind === 'resumeDoc') w.resumePersonId = findPerson(input, people)?.id
       if (kind === 'status') w.statusMonth = parseStatusMonth(input)
       if (kind === 'assign') w.assign = parseAssign(input, people, projects)
+      if (kind === 'assignChange') w.assign = parseAssignChange(input, people, projects, assignments)
       if (kind === 'project') {
         w.projectDraft = file ? { ...mock.sampleRfp, fileName: file.name } : parseProjectDraft(input)
         const dup = projects.find((p) => p.name === w.projectDraft!.name)
@@ -134,7 +137,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWorks((ws) => [...ws, w])
       setPage({ name: 'work', focusId: w.id })
     },
-    [people, projects, resumeIdx],
+    [people, projects, assignments, resumeIdx],
   )
 
   const refine = useCallback(
@@ -193,6 +196,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (w) addArtifact(w, `투입 등록: ${p?.name} → ${pr?.name}`, '투입 등록')
     },
     [works, people, projects, updateWork],
+  )
+
+  const changeAssignment = useCallback(
+    (workId: string, id: string, start: string, end: string) => {
+      const a = assignments.find((x) => x.id === id)
+      setAssignments((as) => as.map((x) => (x.id === id ? { ...x, start, end } : x)))
+      const w = works.find((x) => x.id === workId)
+      updateWork(workId, { saved: true })
+      const p = people.find((x) => x.id === a?.personId)
+      const pr = projects.find((x) => x.id === a?.projectId)
+      if (w) addArtifact(w, `투입 기간 변경: ${p?.name} / ${pr?.name}`, '투입 변경')
+    },
+    [assignments, works, people, projects, updateWork],
   )
 
   const saveProject = useCallback(
@@ -325,10 +341,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       page, go, people, projects, assignments, works, artifacts,
       submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment,
-      saveProject, assignMany, changeProject, closeProject,
+      saveProject, assignMany, changeAssignment, changeProject, closeProject,
       upsertPerson, deletePerson, upsertProject, deleteProject, addAssignment, deleteAssignment,
     }),
-    [page, go, people, projects, assignments, works, artifacts, submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment, saveProject, assignMany, changeProject, closeProject, upsertPerson, deletePerson, upsertProject, deleteProject, addAssignment, deleteAssignment],
+    [page, go, people, projects, assignments, works, artifacts, submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment, saveProject, assignMany, changeAssignment, changeProject, closeProject, upsertPerson, deletePerson, upsertProject, deleteProject, addAssignment, deleteAssignment],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

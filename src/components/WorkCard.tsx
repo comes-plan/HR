@@ -19,6 +19,7 @@ const TITLE: Record<WorkItem['kind'], { label: string; icon: string }> = {
   resumeDoc: { label: '제안용 이력서', icon: 'doc' },
   status: { label: '투입 현황 리포트', icon: 'chart' },
   assign: { label: '투입 등록 확인', icon: 'check' },
+  assignChange: { label: '투입 기간 변경 확인', icon: 'check' },
   project: { label: '프로젝트 등록', icon: 'folder' },
   staffing: { label: '인력 구성안', icon: 'user' },
   projectChange: { label: '프로젝트 기간 변경', icon: 'chart' },
@@ -52,7 +53,7 @@ export function WorkCard({ work, latest, highlight }: { work: WorkItem; latest: 
             {work.kind === 'search' && <SearchResultCard work={work} latest={latest} />}
             {work.kind === 'resumeDoc' && <ResumeDocCard work={work} />}
             {work.kind === 'status' && <StatusReportCard work={work} />}
-            {work.kind === 'assign' && <AssignConfirmCard work={work} />}
+            {(work.kind === 'assign' || work.kind === 'assignChange') && <AssignConfirmCard work={work} />}
             {work.kind === 'project' && <ProjectDraftCard work={work} />}
             {work.kind === 'staffing' && <StaffingCard work={work} />}
             {work.kind === 'projectChange' && <ProjectChangeCard work={work} />}
