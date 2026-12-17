@@ -10,6 +10,11 @@
   --color-gold-400: #c9a36a;
 }
 
+/* 스크롤바 유무와 관계없이 폭 고정: 탭 전환 시 화면이 좌우로 밀리지 않게 */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }

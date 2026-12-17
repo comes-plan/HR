@@ -23,7 +23,7 @@ export function Library({ page }: { page: LibPage }) {
     <div className="mx-auto max-w-6xl px-3 py-5 md:px-8 md:py-8">
       <h1 className="text-xl font-bold text-brand-900">자료실</h1>
       <p className="mt-1 text-sm text-slate-500">저장된 인력 / 프로젝트와 지금까지 만든 산출물을 찾아볼 때 씁니다.</p>
-      <div className="mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 md:mt-5 md:mb-5">
+      <div className="mt-4 mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 md:mt-5 md:mb-5">
         {tabs.map((t) => (
           <button key={t.key} onClick={() => go({ name: 'library', tab: t.key })}
             className={`-mb-px border-b-2 px-4 py-2 text-sm ${page.tab === t.key ? 'border-brand-900 font-semibold text-brand-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
@@ -80,8 +80,8 @@ function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
                 <td className="m-grow order-1 whitespace-nowrap px-4 py-2.5 font-semibold">{p.name} <span className="font-normal text-slate-400">{p.title}</span></td>
                 <td className="order-2 px-4 py-2.5"><TypeBadge t={p.type} /> <span className="text-xs text-slate-500">{orgOf(p)}</span></td>
                 <td className="m-full order-5 px-4 py-2.5 text-xs text-slate-600">{p.skills.slice(0, 4).map((s) => skillName(s.code)).join(', ')}</td>
-                <td data-l="· 경력" className="order-4 px-4 py-2.5 text-xs">{p.careerYears}년</td>
-                <td className="order-3 px-4 py-2.5"><span className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${STATE_STYLE[w.state]}`}>{w.state}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
+                <td data-l="· 경력" className="order-4 whitespace-nowrap px-4 py-2.5 text-xs">{p.careerYears}년</td>
+                <td className="order-3 px-4 py-2.5"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATE_STYLE[w.state]}`}>{w.state}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
                 <td data-l="이력 갱신" title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && ' (갱신 필요)'}{need && <div className="font-normal text-[11px] text-slate-500">{need}</div>}</td>
               </tr>
             )
@@ -131,7 +131,7 @@ function PersonDetail({ id }: { id: string }) {
         </div>
       </Card>
       <Card>
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3">
+        <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-100 px-3">
           {tabs.map((t) => (
             <button key={t.k} onClick={() => setTab(t.k)} className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${tab === t.k ? 'border-brand-900 font-semibold' : 'border-transparent text-slate-500'}`}>{t.l}</button>
           ))}
@@ -312,9 +312,9 @@ const fmtStamp = (iso: string) => {
 }
 
 const STATE_STYLE: Record<WorkState, string> = {
-  '투입 중': 'bg-sky-50 text-sky-700 border-sky-200',
-  대기: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  외부: 'bg-violet-50 text-violet-700 border-violet-200',
+  '투입 중': 'bg-sky-50 text-sky-700',
+  대기: 'bg-emerald-50 text-emerald-700',
+  외부: 'bg-slate-100 text-slate-500',
 }
 
 const ORDER: Project['status'][] = ['진행', '예정', '종료']

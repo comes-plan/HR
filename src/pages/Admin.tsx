@@ -12,7 +12,7 @@ export function Admin() {
     <div className="mx-auto max-w-5xl px-3 py-5 md:px-8 md:py-8">
       <h1 className="text-xl font-bold text-brand-900">관리</h1>
       <p className="mt-1 text-sm text-slate-500">관리자만 보는 설정입니다. 목업에서는 조회만 됩니다.</p>
-      <div className="mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 md:mt-5 md:mb-5">
+      <div className="mt-4 mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 md:mt-5 md:mb-5">
         {([['skills', '기술 코드'], ['vendors', '공급업체'], ['users', '사용자 / 권한']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === k ? 'border-brand-900 font-semibold text-brand-900' : 'border-transparent text-slate-500'}`}>{l}</button>
         ))}
