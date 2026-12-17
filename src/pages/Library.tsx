@@ -82,7 +82,7 @@ function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
                 <td className="m-full order-5 px-4 py-2.5 text-xs text-slate-600">{p.skills.slice(0, 4).map((s) => skillName(s.code)).join(', ')}</td>
                 <td data-l="· 경력" className="order-4 whitespace-nowrap px-4 py-2.5 text-xs">{p.careerYears}년</td>
                 <td className="order-3 px-4 py-2.5"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATE_STYLE[w.state]}`}>{w.state}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
-                <td data-l="이력 갱신" title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && ' (갱신 필요)'}{need && <div className="font-normal text-[11px] text-slate-500">{need}</div>}</td>
+                <td data-l="이력 갱신" title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && ' (갱신 필요)'}</td>
               </tr>
             )
           })}
