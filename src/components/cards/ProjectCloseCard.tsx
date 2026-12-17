@@ -42,7 +42,7 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
   if (!project) return <ProjectPicker work={work} label="어느 프로젝트를 종료 처리할까요?" />
   if (work.saved) {
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> {project.name}를 종료 처리하고 프로젝트 이력을 반영했습니다.</span>
         <Button size="sm" onClick={() => go({ name: 'library', tab: 'projects', projectId: project.id })}>프로젝트 보기</Button>
       </div>
@@ -55,7 +55,7 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4 rounded-lg bg-slate-50 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-4 rounded-lg bg-slate-50 px-4 py-3 text-sm">
         <div className="flex-1"><b>{project.name}</b><div className="text-xs text-slate-500">예정 기간 {fmtDot(project.start)} ~ {fmtDot(project.end)}</div></div>
         <label className="text-xs text-slate-600">종료일 <input type="date" value={closeDate} onChange={(e) => { setCloseDate(e.target.value); setEdits({}) }} className="ml-1 rounded border border-slate-200 px-2 py-1" /></label>
       </div>
@@ -64,17 +64,17 @@ export function ProjectCloseCard({ work }: { work: WorkItem }) {
         <h4 className="mb-1.5 text-sm font-semibold">프로젝트 이력 초안 {rows.filter((r) => r.include).length}건 <span className="font-normal text-slate-400">(수행 내용은 AI 초안, 수정 가능)</span></h4>
         <div className="space-y-1.5">
           {rows.map((r) => (
-            <div key={r.personId} className={`grid grid-cols-[24px_140px_150px_1fr] items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${r.include ? 'border-slate-200' : 'border-slate-100 opacity-50'}`}>
+            <div key={r.personId} className={`grid grid-cols-[24px_1fr] items-center gap-2 sm:grid-cols-[24px_140px_150px_1fr] rounded-md border px-2 py-1.5 text-xs ${r.include ? 'border-slate-200' : 'border-slate-100 opacity-50'}`}>
               <input type="checkbox" checked={r.include} onChange={(e) => setEdits({ ...edits, [r.personId]: { include: e.target.checked, description: r.description } })} />
               <div><b className="text-sm">{r.name}</b><div className="text-slate-500">{r.item.role}</div></div>
-              <div className="text-slate-500">{r.item.start} ~ {r.item.end}<div>{r.item.skills.map(skillName).join(', ') || '-'}</div></div>
-              <input value={r.description} onChange={(e) => setEdits({ ...edits, [r.personId]: { include: r.include, description: e.target.value } })} className="rounded border border-slate-200 px-2 py-1 outline-none focus:border-brand-500" />
+              <div className="col-span-2 pl-8 text-slate-500 sm:col-span-1 sm:pl-0">{r.item.start} ~ {r.item.end}<div>{r.item.skills.map(skillName).join(', ') || '-'}</div></div>
+              <input value={r.description} onChange={(e) => setEdits({ ...edits, [r.personId]: { include: r.include, description: e.target.value } })} className="col-span-2 rounded border border-slate-200 px-2 py-1 outline-none focus:border-brand-500 sm:col-span-1" />
             </div>
           ))}
           {rows.length === 0 && <div className="text-xs text-slate-500">투입 인원이 없습니다.</div>}
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">확인하면 프로젝트가 '종료'로 바뀌고, 체크한 인원의 프로젝트 이력에 추가됩니다.</span>
         <Button variant="primary" onClick={() => closeProject(work.id, project.id, closeDate, rows.filter((r) => r.include).map((r) => ({ personId: r.personId, item: { ...r.item, description: r.description } })))}>
           <Icon name="check" /> 확인 후 종료 처리

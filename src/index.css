@@ -14,6 +14,12 @@ body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
 
+/* 모바일: 넓은 표는 가로 스크롤 */
+@media (max-width: 767px) {
+  main table { display: block; overflow-x: auto; }
+  main table th, main table td { white-space: nowrap; padding-right: 0.75rem; }
+}
+
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }

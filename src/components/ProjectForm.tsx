@@ -20,17 +20,17 @@ export function ProjectForm({ value: d, onChange: set, excludeProjectId }: { val
   const warn = (k: string) => (low.includes(k) ? 'border-amber-300 bg-amber-50' : '')
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-6 gap-2.5">
-        <label className="col-span-3"><span className="mb-0.5 block text-[11px] text-slate-500">프로젝트명</span><input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="예: 바다생명 보험금 청구 시스템 검증" className={`${input} ${warn("name")}`} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">고객사</span><input value={d.client} onChange={(e) => set({ client: e.target.value })} className={input} /></label>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+        <label className="col-span-2 sm:col-span-3"><span className="mb-0.5 block text-[11px] text-slate-500">프로젝트명</span><input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="예: 바다생명 보험금 청구 시스템 검증" className={`${input} ${warn("name")}`} /></label>
+        <label className="col-span-1 sm:col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">고객사</span><input value={d.client} onChange={(e) => set({ client: e.target.value })} className={input} /></label>
         <label><span className="mb-0.5 block text-[11px] text-slate-500">도메인 {low.includes('domain') && <span className="text-amber-700">확인 필요</span>}</span>
           <select value={d.domain} onChange={(e) => set({ domain: e.target.value })} className={`${input} ${warn('domain')}`}>{DOMAINS.map((x) => <option key={x}>{x}</option>)}</select>
         </label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">시작 {low.includes('period') && <span className="text-amber-700">기간을 찾지 못함</span>}</span>
+        <label className="col-span-1 sm:col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">시작 {low.includes('period') && <span className="text-amber-700">기간을 찾지 못함</span>}</span>
           <input type="date" value={d.start} onChange={(e) => setPeriod('start', e.target.value)} className={`${input} ${warn('period')}`} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">종료</span>
+        <label className="col-span-1 sm:col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">종료</span>
           <input type="date" value={d.end} onChange={(e) => setPeriod('end', e.target.value)} className={`${input} ${warn('period')}`} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">PM (선택)</span>
+        <label className="col-span-2 sm:col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">PM (선택)</span>
           <select value={d.pm ?? ''} onChange={(e) => set({ pm: e.target.value || undefined })} className={input}>
             <option value="">나중에 지정</option>
             {pmCands.map(({ p, free }) => <option key={p.id} value={p.id}>{p.name} ({p.type}, {p.careerYears}년){free ? '' : ' - 기간 겹침'}</option>)}

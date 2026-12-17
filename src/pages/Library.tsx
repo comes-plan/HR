@@ -20,10 +20,10 @@ export function Library({ page }: { page: LibPage }) {
     { key: 'artifacts', label: '산출물' },
   ]
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
+    <div className="mx-auto max-w-6xl px-3 py-5 md:px-8 md:py-8">
       <h1 className="text-xl font-bold text-brand-900">자료실</h1>
       <p className="mt-1 text-sm text-slate-500">저장된 인력 / 프로젝트와 지금까지 만든 산출물을 찾아볼 때 씁니다.</p>
-      <div className="mt-5 mb-5 flex gap-1 border-b border-slate-200">
+      <div className="mt-4 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 md:mt-5 md:mb-5">
         {tabs.map((t) => (
           <button key={t.key} onClick={() => go({ name: 'library', tab: t.key })}
             className={`-mb-px border-b-2 px-4 py-2 text-sm ${page.tab === t.key ? 'border-brand-900 font-semibold text-brand-900' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
@@ -49,8 +49,8 @@ function PeopleList() {
   const [adding, setAdding] = useState(false)
   return (
     <Card>
-      <div className="flex items-center gap-2 border-b border-slate-100 p-3">
-        <div className="flex flex-1 items-center gap-2 rounded-lg border border-slate-200 px-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+        <div className="flex min-w-[180px] flex-1 items-center gap-2 rounded-lg border border-slate-200 px-3">
           <Icon name="search" className="h-4 w-4 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 또는 기술" className="flex-1 py-2 text-sm outline-none" />
         </div>
@@ -107,7 +107,7 @@ function PersonDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <button onClick={() => go({ name: 'library', tab: 'people' })} className="text-xs text-slate-500 hover:text-slate-800">← 인력 목록</button>
-      <Card className="flex items-center justify-between p-5">
+      <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
         <div className="flex items-center gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-lg font-bold text-brand-700">{p.name[0]}</div>
           <div>
@@ -115,21 +115,21 @@ function PersonDetail({ id }: { id: string }) {
             <div className="text-sm text-slate-500">{orgOf(p)} · {p.title} · 경력 {p.careerYears}년</div>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <Button onClick={() => setModal('edit')}>수정</Button>
           <Button variant="danger" onClick={() => setModal('delete')}>삭제</Button>
           <Button variant="primary" onClick={() => submit(`${p.name} 제안용 이력서 만들어 줘`)}><Icon name="doc" /> 제안용 이력서 만들기</Button>
         </div>
       </Card>
       <Card>
-        <div className="flex gap-1 border-b border-slate-100 px-3">
+        <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-3">
           {tabs.map((t) => (
-            <button key={t.k} onClick={() => setTab(t.k)} className={`-mb-px border-b-2 px-3 py-2.5 text-sm ${tab === t.k ? 'border-brand-900 font-semibold' : 'border-transparent text-slate-500'}`}>{t.l}</button>
+            <button key={t.k} onClick={() => setTab(t.k)} className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${tab === t.k ? 'border-brand-900 font-semibold' : 'border-transparent text-slate-500'}`}>{t.l}</button>
           ))}
         </div>
         <div className="p-5 text-sm">
           {tab === 'info' && (
-            <dl className="grid grid-cols-3 gap-x-8 gap-y-3">
+            <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-3">
               {[
                 ['연락처', p.phone], ['이메일', p.email], ['소속', orgOf(p)],
                 ['총 경력', `${fmtMonths(totalCareerMonths(p.careers))} (자동 계산)`], ['최종학력', describeEdu(finalEducation(p.educations))], ['이력 갱신일', fmtDot(p.updatedAt)],
@@ -257,7 +257,7 @@ function ProjectList() {
   const [adding, setAdding] = useState(false)
   return (
     <Card>
-      <div className="flex items-center gap-2 border-b border-slate-100 p-3 text-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3 text-xs">
         <Button variant="primary" onClick={() => setAdding(true)}>+ 프로젝트 등록</Button>
         {(['', '진행', '예정', '종료'] as const).map((s) => (
           <button key={s} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1 ${status === s ? 'bg-brand-900 text-white' : 'bg-slate-100 text-slate-600'}`}>
@@ -312,12 +312,12 @@ function ProjectDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <button onClick={() => go({ name: 'library', tab: 'projects' })} className="text-xs text-slate-500 hover:text-slate-800">← 프로젝트 목록</button>
-      <Card className="flex items-start justify-between p-5">
+      <Card className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:justify-between md:p-5">
         <div>
           <div className="flex items-center gap-2 text-lg font-bold">{p.name} <span className="text-xs font-normal"><StatusBadge s={p.status} /></span></div>
           <div className="mt-1 text-sm text-slate-500">{p.client} · {p.domain} · {fmtDot(p.start)} ~ {fmtDot(p.end)} · PM {name(p.pm ?? '')?.name ?? '미지정'}</div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <Button size="sm" onClick={() => setModal({ kind: 'edit' })}>수정</Button>
           <Button size="sm" variant="danger" onClick={() => setModal({ kind: 'delete' })}>삭제</Button>
           {p.status !== '종료' && <Button size="sm" onClick={() => submit(`${p.name} 종료 처리`)}>종료 처리</Button>}

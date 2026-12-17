@@ -15,7 +15,7 @@ export function ProjectChangeCard({ work }: { work: WorkItem }) {
   if (!project) return <ProjectPicker work={work} label="어느 프로젝트의 기간을 바꿀까요?" />
   if (work.saved) {
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> {project.name} 기간을 {fmtDot(project.start)} ~ {fmtDot(project.end)}로 변경했습니다.</span>
         <Button size="sm" onClick={() => go({ name: 'library', tab: 'projects', projectId: project.id })}>프로젝트 보기</Button>
       </div>
@@ -42,7 +42,7 @@ export function ProjectChangeCard({ work }: { work: WorkItem }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3 text-sm">
+      <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
         <div className="rounded-lg bg-slate-50 px-4 py-3"><div className="text-xs text-slate-500">프로젝트</div><div className="font-semibold">{project.name}</div></div>
         <div className="rounded-lg bg-slate-50 px-4 py-3"><div className="text-xs text-slate-500">{ch.field === 'end' ? '종료일' : '시작일'} 변경 전</div><div className="font-semibold">{fmtDot(old)}</div></div>
         <div className="rounded-lg border border-brand-500 px-4 py-3">

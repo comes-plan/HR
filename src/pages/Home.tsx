@@ -45,8 +45,8 @@ export function Home() {
   ]
 
   return (
-    <div className="mx-auto max-w-3xl px-6 pt-16 pb-16">
-      <h1 className="text-center text-2xl font-bold text-brand-900">무엇을 도와드릴까요?</h1>
+    <div className="mx-auto max-w-3xl px-4 pt-8 pb-10 md:px-6 md:pt-16 md:pb-16">
+      <h1 className="text-center text-xl font-bold text-brand-900 md:text-2xl">무엇을 도와드릴까요?</h1>
       <p className="mt-2 text-center text-sm text-slate-500">문장으로 요청하거나 이력서 파일을 끌어다 놓으세요. 결과는 확인 후 저장됩니다.</p>
 
       <div className="mt-8"><Composer big /></div>
@@ -67,8 +67,8 @@ export function Home() {
         ))}
       </div>
 
-      <div className="mt-14 mb-3 text-xs font-semibold text-slate-500">오늘의 요약</div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="mt-10 mb-3 text-xs font-semibold text-slate-500 md:mt-14">오늘의 요약</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {summary.map((s) => (
           <button key={s.title} onClick={s.action} className="text-left">
             <Card className="h-full p-4 transition-colors hover:border-brand-500">

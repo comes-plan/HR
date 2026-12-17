@@ -16,7 +16,7 @@ export function ResumeExtractCard({ work }: { work: WorkItem }) {
   if (work.saved) {
     const id = mode === 'update' && dup ? dup.id : p.id
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> {p.name} 님 정보를 {mode === 'update' ? '갱신' : '등록'}했습니다.</span>
         <Button size="sm" onClick={() => go({ name: 'library', tab: 'people', personId: id })}>인력 상세 보기</Button>
       </div>
@@ -50,7 +50,7 @@ export function ResumeExtractCard({ work }: { work: WorkItem }) {
         <PersonForm value={p} onChange={setP} low={low} />
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">노란색 항목은 AI 확신도가 낮습니다. 원문과 대조한 뒤 저장하세요.</span>
         <Button variant="primary" onClick={() => savePerson(work.id, { ...p, careerYears: careerYearsOf(p.careers) }, mode === 'update' ? dup?.id : undefined)}>
           <Icon name="check" /> 확인 후 {mode === 'update' && dup ? '갱신' : '저장'}

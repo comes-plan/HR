@@ -34,12 +34,12 @@ export function WorkCard({ work, latest, highlight }: { work: WorkItem; latest: 
   return (
     <div id={work.id} className="fade-in space-y-2">
       <div className="flex justify-end">
-        <div className="max-w-[70%] rounded-2xl rounded-br-sm bg-brand-900 px-4 py-2.5 text-sm text-white">
+        <div className="max-w-[85%] md:max-w-[70%] rounded-2xl rounded-br-sm bg-brand-900 px-4 py-2.5 text-sm text-white">
           {work.fileName && <div className="mb-1 flex items-center gap-1.5 text-xs text-slate-300"><Icon name="clip" className="h-3.5 w-3.5" /> {work.fileName}</div>}
           {work.input || (work.fileName ? '이 이력서를 등록해 줘' : '')}
         </div>
       </div>
-      <Card className={`p-5 ${highlight ? 'ring-2 ring-gold-400' : ''}`}>
+      <Card className={`p-3 md:p-5 ${highlight ? 'ring-2 ring-gold-400' : ''}`}>
         <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-900">
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-brand-700"><Icon name={t.icon} className="h-3.5 w-3.5" /></span>
           {t.label}

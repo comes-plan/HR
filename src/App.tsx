@@ -10,7 +10,7 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <Sidebar />
-      <main className="ml-56">
+      <main className="pb-14 md:ml-56 md:pb-0">
         {page.name === 'home' && <Home />}
         {page.name === 'work' && <Work focusId={page.focusId} highlight={page.highlight} />}
         {page.name === 'library' && <Library page={page} />}

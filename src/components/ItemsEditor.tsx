@@ -36,7 +36,7 @@ export function ItemsEditor<T extends object>({
 }) {
   const set = (i: number, key: keyof T, v: unknown) => onChange(items.map((x, j) => (j === i ? { ...x, [key]: v } : x)))
   const input = 'w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs outline-none focus:border-brand-500'
-  const span = { 1: 'col-span-1', 2: 'col-span-2', 3: 'col-span-3', 4: 'col-span-4' }
+  const span = { 1: 'col-span-1', 2: 'col-span-2', 3: 'col-span-2 sm:col-span-3', 4: 'col-span-2 sm:col-span-4' }
 
   return (
     <section>
@@ -55,7 +55,7 @@ export function ItemsEditor<T extends object>({
         {items.map((it, i) => {
           const warn = warnRows.includes(i)
           return (
-            <div key={i} className={`relative grid grid-cols-4 gap-x-2 gap-y-1.5 rounded-md border p-2 pr-7 ${warn ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
+            <div key={i} className={`relative grid grid-cols-2 gap-x-2 gap-y-1.5 rounded-md border p-2 pr-7 sm:grid-cols-4 ${warn ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
               {fields.map((f) => {
                 const v = it[f.key] as unknown
                 return (

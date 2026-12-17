@@ -40,7 +40,7 @@ export function StaffingCard({ work }: { work: WorkItem }) {
   if (!project) return <ProjectPicker work={work} label="어느 프로젝트의 인력을 구성할까요?" />
   if (work.saved) {
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> {project.name}에 투입을 등록했습니다. 현재 충원 {fillOf(project, assignments).have}/{fillOf(project, assignments).need}</span>
         <Button size="sm" onClick={() => go({ name: 'library', tab: 'projects', projectId: project.id })}>프로젝트 보기</Button>
       </div>
@@ -69,7 +69,7 @@ export function StaffingCard({ work }: { work: WorkItem }) {
         <ReqBlock key={req.id} project={project} req={req} assignedNames={assigned.map((a) => people.find((p) => p.id === a.personId)?.name ?? '')} gap={gap}
           picked={picks.filter((x) => x.reqId === req.id).map((x) => x.personId)} pickedAll={picks.map((x) => x.personId)} onToggle={toggle} />
       ))}
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">
           {picks.length ? `선택 ${picks.length}명: ${picks.map((x) => `${people.find((p) => p.id === x.personId)?.name}(${fmtDot(x.start)}~)`).join(', ')}` : '역할별 후보에서 투입할 인력을 고르세요. 등록 전에는 저장되지 않습니다.'}
         </span>

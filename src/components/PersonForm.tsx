@@ -25,7 +25,7 @@ export function PersonForm({ value: p, onChange: setP, low = [] }: { value: Pers
         <h4 className="text-sm font-semibold">인적 사항</h4>
         <TypeBadge t={p.type} />
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([['이름', 'name'], ['연락처', 'phone'], ['이메일', 'email']] as const).map(([l, k]) => (
           <label key={k} className={k === 'email' ? 'col-span-2' : ''}>
             <span className="mb-0.5 block text-[10px] text-slate-500">{l}</span>
@@ -55,7 +55,7 @@ export function PersonForm({ value: p, onChange: setP, low = [] }: { value: Pers
           </label>
         )}
       </div>
-      <div className="mt-2 flex gap-4 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
         <span>총 경력 <b className="text-slate-900">{fmtMonths(months)}</b> <span className="text-slate-400">(경력 기간에서 자동 계산)</span></span>
         <span>최종학력 <b className="text-slate-900">{describeEdu(final)}</b></span>
       </div>
@@ -156,7 +156,7 @@ export function PersonForm({ value: p, onChange: setP, low = [] }: { value: Pers
         <h4 className="text-sm font-semibold">기술 <span className="font-normal text-slate-400">{p.skills.length}건 (기술 코드로 정규화됨)</span></h4>
         <button onClick={() => set('skills', [...p.skills, { code: skillCodes[0].code, years: 1, level: '초급' }])} className="text-xs text-brand-500 hover:underline">+ 추가</button>
       </div>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {p.skills.map((s, i) => {
           const warn = low.includes('skill:' + s.code)
           return (

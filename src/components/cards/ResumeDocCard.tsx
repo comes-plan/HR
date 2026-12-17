@@ -42,7 +42,7 @@ export function ResumeDocCard({ work }: { work: WorkItem }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-slate-500">연락처는 제안용 양식 기준으로 표시하지 않습니다. 학력은 대학 이상만 (최종학력이 고졸이면 고등학교).</span>
         <div className="flex items-center gap-1.5">
           <label className="mr-2 flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={withTraining} onChange={(e) => setWithTraining(e.target.checked)} /> 교육 이수 포함</label>
@@ -50,8 +50,8 @@ export function ResumeDocCard({ work }: { work: WorkItem }) {
           <Button size="sm" onClick={toWord}><Icon name="download" className="h-3.5 w-3.5" /> Word</Button>
         </div>
       </div>
-      <div className="max-h-[640px] overflow-auto rounded-lg bg-slate-100 p-6">
-        <div ref={docRef} className="mx-auto max-w-[760px] bg-white p-10 text-[13px] leading-relaxed text-slate-800 shadow">
+      <div className="max-h-[640px] overflow-auto rounded-lg bg-slate-100 p-2 md:p-6">
+        <div ref={docRef} className="mx-auto max-w-[760px] bg-white p-4 text-[13px] md:p-10 leading-relaxed text-slate-800 shadow">
           <div className="mb-6 flex items-end justify-between border-b-2 border-brand-900 pb-3">
             <div>
               <div className="text-[11px] tracking-widest text-slate-500">PERSONNEL PROFILE</div>

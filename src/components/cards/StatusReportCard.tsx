@@ -46,7 +46,7 @@ export function StatusReportCard({ work }: { work: WorkItem }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="rounded-lg border border-slate-200 px-4 py-3">
             <div className="text-[11px] text-slate-500">{k.label}</div>
@@ -57,12 +57,12 @@ export function StatusReportCard({ work }: { work: WorkItem }) {
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-semibold">인력별 투입 일정 ({describeMonth(month)}부터 6개월)</h4>
           <Button size="sm" onClick={exportCsv}><Icon name="download" className="h-3.5 w-3.5" /> 엑셀(CSV)</Button>
         </div>
         <div className="max-h-[460px] overflow-auto rounded-lg border border-slate-200">
-          <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
+          <div className="sticky top-0 z-10 flex min-w-[640px] border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
             <div className="w-40 shrink-0 px-3 py-1.5">이름</div>
             <div className="relative flex flex-1">
               {months.map((m) => <div key={m.start} className="flex-1 border-l border-slate-200 px-2 py-1.5">{m.label}</div>)}
@@ -71,7 +71,7 @@ export function StatusReportCard({ work }: { work: WorkItem }) {
           {[...staff].sort((a, b) => firstEnd(a.id).localeCompare(firstEnd(b.id))).map((p) => {
             const mine = assignments.filter((a) => a.personId === p.id && overlaps(a.start, a.end, rangeStart, rangeEnd))
             return (
-              <div key={p.id} className="flex border-b border-slate-100 last:border-0 hover:bg-slate-50">
+              <div key={p.id} className="flex min-w-[640px] border-b border-slate-100 last:border-0 hover:bg-slate-50">
                 <button onClick={() => go({ name: 'library', tab: 'people', personId: p.id })} className="flex w-40 shrink-0 items-center gap-1.5 px-3 py-1 text-left text-xs hover:text-brand-500">
                   <span className="font-medium">{p.name}</span> <TypeBadge t={p.type} />
                 </button>

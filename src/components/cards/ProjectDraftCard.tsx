@@ -14,7 +14,7 @@ export function ProjectDraftCard({ work }: { work: WorkItem }) {
 
   if (saved) {
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> 프로젝트 <b>{saved.name}</b>를 등록했습니다. ({saved.status})</span>
         <div className="flex gap-1.5">
           <Button size="sm" variant="primary" onClick={() => submit(`${saved.name} 인력 구성안 만들어 줘`)}>인력 구성안 만들기</Button>
@@ -42,7 +42,7 @@ export function ProjectDraftCard({ work }: { work: WorkItem }) {
           {form}
         </div>
       ) : form}
-      <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-xs text-slate-500">노란색 항목은 AI가 추정한 값입니다. 확인 후 등록하세요. 인력 배정은 등록 다음 단계에서 합니다.</span>
         <Button variant="primary" disabled={!d.name || d.start > d.end || !d.requirements.length} onClick={() => saveProject(work.id, d)}>
           <Icon name="check" /> 확인 후 등록

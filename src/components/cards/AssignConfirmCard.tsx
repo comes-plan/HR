@@ -22,7 +22,7 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
 
   if (work.saved) {
     return (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <div className="flex flex-col gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2"><Icon name="check" /> {person?.name} → {project?.name} ({fmtDot(d.start)} ~ {fmtDot(d.end)}) 투입을 등록했습니다.</span>
         <Button size="sm" onClick={() => go({ name: 'library', tab: 'projects', projectId: d.projectId })}>프로젝트 보기</Button>
       </div>
@@ -34,8 +34,8 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
   return (
     <div className="space-y-4">
       <div className="text-xs text-slate-500">요청을 아래처럼 해석했습니다. 확인 후 등록하세요. 등록 전에는 아무것도 저장되지 않습니다.</div>
-      <div className="grid grid-cols-5 gap-3">
-        <label className="col-span-1 block"><span className="mb-1 block text-[11px] font-medium text-slate-500">인력</span>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <label className="col-span-2 block sm:col-span-1"><span className="mb-1 block text-[11px] font-medium text-slate-500">인력</span>
           <select value={d.personId ?? ''} onChange={(e) => set({ personId: e.target.value || undefined })} className={input}>
             <option value="">선택</option>
             {people.filter((p) => p.type !== '인재풀').map((p) => <option key={p.id} value={p.id}>{p.name} ({p.type})</option>)}
@@ -52,7 +52,7 @@ export function AssignConfirmCard({ work }: { work: WorkItem }) {
         <label className="block"><span className="mb-1 block text-[11px] font-medium text-slate-500">종료</span>
           <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} className={input} /></label>
       </div>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {project && project.requirements.length > 0 && (
           <label className="block w-72"><span className="mb-1 block text-[11px] font-medium text-slate-500">필요 인력 (역할)</span>
             <select value={reqId ?? ''} onChange={(e) => { const r = project.requirements.find((x) => x.id === e.target.value); set({ requirementId: e.target.value || undefined, role: r ? (r.role === 'PM' ? 'PM' : `${r.role} 담당`) : d.role }) }} className={input}>

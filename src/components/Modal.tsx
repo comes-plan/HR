@@ -8,8 +8,8 @@ export function Modal({ title, children, footer, onClose, wide = false }: { titl
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-slate-900/40 p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`fade-in my-6 w-full ${wide ? 'max-w-4xl' : 'max-w-lg'} rounded-xl bg-white shadow-xl`}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-slate-900/40 p-2 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`fade-in my-2 w-full sm:my-6 ${wide ? 'max-w-4xl' : 'max-w-lg'} rounded-xl bg-white shadow-xl`}>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
           <h3 className="font-semibold text-brand-900">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label="닫기">×</button>

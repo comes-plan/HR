@@ -43,8 +43,8 @@ export function SearchResultCard({ work, latest }: { work: WorkItem; latest: boo
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex gap-3 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-3 text-xs text-slate-600">
           {groups.map((g) => (
             <span key={g.a} className="flex items-center gap-1"><AvailabilityBadge a={g.a} /> {g.items.length}명</span>
           ))}
@@ -70,7 +70,7 @@ export function SearchResultCard({ work, latest }: { work: WorkItem; latest: boo
       ))}
 
       {latest && (
-        <form onSubmit={(e) => { e.preventDefault(); if (more.trim()) { refine(work.id, more); setMore('') } }} className="flex gap-2 border-t border-slate-100 pt-3">
+        <form onSubmit={(e) => { e.preventDefault(); if (more.trim()) { refine(work.id, more); setMore('') } }} className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row">
           <input value={more} onChange={(e) => setMore(e.target.value)} placeholder="이어서 좁히기: 예) 프리랜서 제외, nGrinder도 가능한 사람, 10년 이상" className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500" />
           <Button variant="primary" type="submit">반영</Button>
         </form>
