@@ -296,6 +296,12 @@ function ProjectList() {
   )
 }
 
+const fmtStamp = (iso: string) => {
+  const d = new Date(iso)
+  const p2 = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+}
+
 const ORDER: Project['status'][] = ['진행', '예정', '종료']
 const StatusBadge = ({ s }: { s: Project['status'] }) => (
   <span className={`rounded px-1.5 py-0.5 ${s === '진행' ? 'bg-emerald-50 text-emerald-700' : s === '예정' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500'}`}>{s}</span>
@@ -392,7 +398,7 @@ function Artifacts() {
               <td className="m-grow order-1 px-4 py-2.5 font-medium">{a.title}</td>
               <td className="order-3 px-4 py-2.5 text-xs">{a.type}</td>
               <td className="m-full order-5 max-w-xs truncate px-4 py-2.5 text-xs text-slate-500">{a.request}</td>
-              <td className="order-4 px-4 py-2.5 text-xs text-slate-500">{new Date(a.createdAt).toLocaleTimeString('ko-KR')}</td>
+              <td className="order-4 px-4 py-2.5 text-xs text-slate-500">{fmtStamp(a.createdAt)}</td>
               <td className="order-2 px-4 py-2.5 text-right">{a.workId && <Button size="sm" onClick={() => go({ name: 'work', focusId: a.workId, highlight: true })}>보기</Button>}</td>
             </tr>
           ))}

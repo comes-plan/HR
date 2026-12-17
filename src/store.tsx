@@ -29,6 +29,31 @@ let seq = 0
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`
 const now = () => new Date().toISOString()
 
+/** 목업 시드: 지난 작업 기록과 산출물 (보기 → 당시 작업 카드) */
+function seedHistory(): { works: WorkItem[]; artifacts: Artifact[] } {
+  const pid = (name: string) => mock.people.find((p) => p.name === name)?.id
+  const at = (d: string) => new Date(`${d}+09:00`).toISOString()
+  const mk = (id: string, d: string, input: string, kind: WorkItem['kind'], extra: Partial<WorkItem>): WorkItem =>
+    ({ id, createdAt: at(d), input, kind, steps: STEPS[kind], done: true, ...extra })
+  const works: WorkItem[] = [
+    mk('WS1', '2026-12-09T11:30:00', '오준서 제안용 이력서 만들어 줘', 'resumeDoc', { resumePersonId: pid('오준서') }),
+    mk('WS2', '2026-12-11T15:05:00', '다음 달부터 3개월, 모바일 앱 테스트 Appium 3년 이상', 'search', { filters: parseFilters('다음 달부터 3개월, 모바일 앱 테스트 Appium 3년 이상') }),
+    mk('WS3', '2026-12-14T10:20:00', '김도윤 제안용 이력서 만들어 줘', 'resumeDoc', { resumePersonId: pid('김도윤') }),
+    mk('WS4', '2026-12-15T16:40:00', '다음 달 투입 현황 보여 줘', 'status', { statusMonth: parseStatusMonth('다음 달 투입 현황 보여 줘') }),
+  ]
+  const art = (id: string, w: WorkItem, title: string, type: Artifact['type']): Artifact =>
+    ({ id, createdAt: w.createdAt, title, type, request: w.input, workId: w.id })
+  const artifacts: Artifact[] = [
+    art('DS4', works[3], `투입 현황 리포트: ${works[3].statusMonth?.slice(0, 7)}`, '투입 현황 리포트'),
+    art('DS3', works[2], '제안용 이력서: 김도윤', '제안용 이력서'),
+    art('DS2', works[1], `인력 검색: ${works[1].input}`, '인력 검색 결과'),
+    art('DS1', works[0], '제안용 이력서: 오준서', '제안용 이력서'),
+    { id: 'DS0', createdAt: at('2026-12-08T09:50:00'), title: '인력 수정: 이서연', type: '직접 입력', request: '자료실에서 직접 입력' },
+  ]
+  return { works, artifacts }
+}
+const SEED = seedHistory()
+
 interface Store {
   page: Page
   go: (p: Page) => void
@@ -63,8 +88,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [page, setPage] = useState<Page>({ name: 'home' })
   const [people, setPeople] = useState<Person[]>(mock.people)
   const [assignments, setAssignments] = useState<Assignment[]>(mock.assignments)
-  const [works, setWorks] = useState<WorkItem[]>([])
-  const [artifacts, setArtifacts] = useState<Artifact[]>([])
+  const [works, setWorks] = useState<WorkItem[]>(SEED.works)
+  const [artifacts, setArtifacts] = useState<Artifact[]>(SEED.artifacts)
   const [resumeIdx, setResumeIdx] = useState(0)
   const [projects, setProjects] = useState<Project[]>(mock.projects)
   const completed = useRef(new Set<string>())
