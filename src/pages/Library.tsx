@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { BASE_DATE } from '../data/mock'
 import { fillOf } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
-import { addDays, daysBetween, fmtDot, fmtShort } from '../lib/date'
+import { workState, updateNeed, type WorkState } from '../lib/availability'
+import { addDays, fmtDot } from '../lib/date'
 import { orgOf, skillName, useStore, type Page } from '../store'
-import type { Assignment, Person, PersonType, Project, Requirement } from '../types'
+import type { PersonType, Project, Requirement } from '../types'
 import { AssignModal, PersonEditModal, ProjectEditModal } from '../components/LibraryModals'
 import { ConfirmModal } from '../components/Modal'
 import { Button, Card, Icon, SectionTitle, TypeBadge } from '../components/ui'
@@ -30,20 +31,26 @@ export function Library({ page }: { page: LibPage }) {
           </button>
         ))}
       </div>
-      {page.tab === 'people' && (page.personId ? <PersonDetail id={page.personId} /> : <PeopleList />)}
+      {page.tab === 'people' && (page.personId ? <PersonDetail id={page.personId} /> : <PeopleList key={page.staleOnly ? 's' : 'a'} staleOnly={page.staleOnly} />)}
       {page.tab === 'projects' && (page.projectId ? <ProjectDetail id={page.projectId} /> : <ProjectList />)}
       {page.tab === 'artifacts' && <Artifacts />}
     </div>
   )
 }
 
-function PeopleList() {
+type StateFilter = '' | WorkState | '대기 (예정 없음)'
+
+function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
   const { people, assignments, projects, go } = useStore()
   const [q, setQ] = useState('')
   const [type, setType] = useState<PersonType | ''>('')
-  const list = people.filter(
-    (p) => (!type || p.type === type) && (!q || p.name.includes(q) || p.skills.some((s) => skillName(s.code).toLowerCase().includes(q.toLowerCase()))),
-  )
+  const [state, setState] = useState<StateFilter>('')
+  const [stale, setStale] = useState(staleOnly)
+  const rows = people
+    .filter((p) => (!type || p.type === type) && (!q || p.name.includes(q) || p.skills.some((s) => skillName(s.code).toLowerCase().includes(q.toLowerCase()))))
+    .map((p) => ({ p, w: workState(p, assignments, projects), need: updateNeed(p, assignments, projects) }))
+    .filter(({ w }) => !state || (state === '대기 (예정 없음)' ? w.state === '대기' && w.idle : w.state === state))
+    .filter(({ need }) => !stale || need)
   const [adding, setAdding] = useState(false)
   return (
     <Card>
@@ -56,42 +63,35 @@ function PeopleList() {
         <select value={type} onChange={(e) => setType(e.target.value as PersonType | '')} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
           <option value="">전체 구분</option><option>정규직</option><option>프리랜서</option><option>인재풀</option>
         </select>
+        <select value={state} onChange={(e) => setState(e.target.value as StateFilter)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+          <option value="">전체 상태</option><option>투입 중</option><option>대기</option><option>대기 (예정 없음)</option>
+        </select>
+        <label className="flex items-center gap-1.5 px-1 text-sm text-slate-600"><input type="checkbox" checked={stale} onChange={(e) => setStale(e.target.checked)} /> 갱신 필요만</label>
+        <span className="ml-auto text-xs text-slate-500">{rows.length}명</span>
       </div>
       <table className="m-cards w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
           <tr><th className="px-4 py-2">이름</th><th className="px-4 py-2">구분 / 소속</th><th className="px-4 py-2">주요 기술</th><th className="px-4 py-2">경력</th><th className="px-4 py-2">현재 상태 (기준일)</th><th className="px-4 py-2">이력 갱신</th></tr>
         </thead>
         <tbody>
-          {list.map((p) => {
-            const w = workState(p, assignments, projects)
-            const stale = daysBetween(p.updatedAt, BASE_DATE) > 90
+          {rows.map(({ p, w, need }) => {
             return (
               <tr key={p.id} onClick={() => go({ name: 'library', tab: 'people', personId: p.id })} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50">
-                <td className="m-grow order-1 px-4 py-2.5 font-semibold">{p.name} <span className="font-normal text-slate-400">{p.title}</span></td>
+                <td className="m-grow order-1 whitespace-nowrap px-4 py-2.5 font-semibold">{p.name} <span className="font-normal text-slate-400">{p.title}</span></td>
                 <td className="order-2 px-4 py-2.5"><TypeBadge t={p.type} /> <span className="text-xs text-slate-500">{orgOf(p)}</span></td>
                 <td className="m-full order-5 px-4 py-2.5 text-xs text-slate-600">{p.skills.slice(0, 4).map((s) => skillName(s.code)).join(', ')}</td>
                 <td data-l="· 경력" className="order-4 px-4 py-2.5 text-xs">{p.careerYears}년</td>
-                <td className="order-3 px-4 py-2.5"><span className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${w.cls}`}>{w.label}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
-                <td data-l="이력 갱신" className={`m-full order-6 px-4 py-2.5 text-xs ${stale ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{stale && ' (갱신 필요)'}</td>
+                <td className="order-3 px-4 py-2.5"><span className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${STATE_STYLE[w.state]}`}>{w.state}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
+                <td data-l="이력 갱신" title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && ' (갱신 필요)'}{need && <div className="font-normal text-[11px] text-slate-500">{need}</div>}</td>
               </tr>
             )
           })}
+          {!rows.length && <tr><td colSpan={6} className="px-4 py-6 text-center text-xs text-slate-500">조건에 맞는 인력이 없습니다.</td></tr>}
         </tbody>
       </table>
       {adding && <PersonEditModal onClose={() => setAdding(false)} onSaved={(id) => go({ name: 'library', tab: 'people', personId: id })} />}
     </Card>
   )
-}
-
-/** 인력 목록의 현재 상태: 기준일의 투입 데이터로만 판단 */
-function workState(p: Person, assignments: Assignment[], projects: Project[]) {
-  const pname = (id: string) => projects.find((x) => x.id === id)?.name ?? id
-  if (p.type === '인재풀') return { label: '외부', cls: 'bg-violet-50 text-violet-700 border-violet-200', note: '' }
-  const mine = assignments.filter((a) => a.personId === p.id)
-  const cur = mine.find((a) => a.start <= BASE_DATE && a.end >= BASE_DATE)
-  if (cur) return { label: '투입 중', cls: 'bg-sky-50 text-sky-700 border-sky-200', note: `${pname(cur.projectId)} (~${fmtShort(cur.end)})` }
-  const next = mine.filter((a) => a.start > BASE_DATE).sort((a, b) => a.start.localeCompare(b.start))[0]
-  return { label: '대기', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', note: next ? `${fmtShort(next.start)} ${pname(next.projectId)} 투입 예정` : '' }
 }
 
 function PersonDetail({ id }: { id: string }) {
@@ -141,7 +141,7 @@ function PersonDetail({ id }: { id: string }) {
             <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-3">
               {[
                 ['연락처', p.phone], ['이메일', p.email], ['소속', orgOf(p)],
-                ['총 경력', `${fmtMonths(totalCareerMonths(p.careers))} (자동 계산)`], ['최종학력', describeEdu(finalEducation(p.educations))], ['이력 갱신일', fmtDot(p.updatedAt)],
+                ['총 경력', `${fmtMonths(totalCareerMonths(p.careers))} (자동 계산)`], ['최종학력', describeEdu(finalEducation(p.educations))], ['이력 갱신일', `${fmtDot(p.updatedAt)}${updateNeed(p, assignments, projects) ? ` - 갱신 필요: ${updateNeed(p, assignments, projects)}` : ''}`],
               ].map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="mt-0.5">{v}</dd></div>
               ))}
@@ -309,6 +309,12 @@ const fmtStamp = (iso: string) => {
   const d = new Date(iso)
   const p2 = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+}
+
+const STATE_STYLE: Record<WorkState, string> = {
+  '투입 중': 'bg-sky-50 text-sky-700 border-sky-200',
+  대기: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  외부: 'bg-violet-50 text-violet-700 border-violet-200',
 }
 
 const ORDER: Project['status'][] = ['진행', '예정', '종료']

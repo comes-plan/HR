@@ -1,6 +1,6 @@
 import { BASE_DATE } from '../data/mock'
 import type { Assignment, Availability, Candidate, Filters, Person, Project } from '../types'
-import { fmtShort, overlaps } from './date'
+import { daysBetween, fmtShort, overlaps } from './date'
 
 export const AVAILABILITY_ORDER: Availability[] = ['즉시 가능', '곧 가능', '조정 필요', '외부']
 
@@ -48,4 +48,34 @@ export function findCandidates(
       (a, b) =>
         AVAILABILITY_ORDER.indexOf(a.availability) - AVAILABILITY_ORDER.indexOf(b.availability) || b.score - a.score,
     )
+}
+
+/** 인력 목록의 현재 상태: 기준일의 투입 데이터로만 판단 */
+export type WorkState = '투입 중' | '대기' | '외부'
+export function workState(p: Person, assignments: Assignment[], projects: Project[]): { state: WorkState; note: string; idle: boolean } {
+  const pname = (id: string) => projects.find((x) => x.id === id)?.name ?? id
+  if (p.type === '인재풀') return { state: '외부', note: '', idle: false }
+  const mine = assignments.filter((a) => a.personId === p.id)
+  const cur = mine.find((a) => a.start <= BASE_DATE && a.end >= BASE_DATE)
+  if (cur) return { state: '투입 중', note: `${pname(cur.projectId)} (~${fmtShort(cur.end)})`, idle: false }
+  const next = mine.filter((a) => a.start > BASE_DATE).sort((a, b) => a.start.localeCompare(b.start))[0]
+  return { state: '대기', note: next ? `${fmtShort(next.start)} ${pname(next.projectId)} 투입 예정` : '', idle: !next }
+}
+
+/** 인재풀 확인 주기 (일) */
+export const POOL_CHECK_DAYS = 90
+
+/**
+ * 이력 갱신 필요 판단
+ * - 정규직 / 프리랜서: 마지막 갱신일 이후에 끝난 투입이 있으면 (새 경험이 이력에 확인되지 않음)
+ * - 인재풀: 투입 기록이 없으므로 마지막 확인일로부터 POOL_CHECK_DAYS 경과
+ */
+export function updateNeed(p: Person, assignments: Assignment[], projects: Project[]): string | null {
+  if (p.type === '인재풀') return daysBetween(p.updatedAt, BASE_DATE) > POOL_CHECK_DAYS ? `마지막 확인 후 ${POOL_CHECK_DAYS}일 경과` : null
+  const ended = assignments
+    .filter((a) => a.personId === p.id && a.end < BASE_DATE && a.end > p.updatedAt)
+    .sort((a, b) => b.end.localeCompare(a.end))
+  if (!ended.length) return null
+  const name = projects.find((x) => x.id === ended[0].projectId)?.name ?? ''
+  return `갱신 후 종료된 투입 ${ended.length}건 (${name} ~${fmtShort(ended[0].end)})`
 }

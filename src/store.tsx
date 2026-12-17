@@ -9,7 +9,7 @@ import type { Artifact, Assignment, Filters, Person, Project, ProjectDraft, Proj
 export type Page =
   | { name: 'home' }
   | { name: 'work'; focusId?: string; highlight?: boolean }
-  | { name: 'library'; tab: 'people' | 'projects' | 'artifacts'; personId?: string; projectId?: string }
+  | { name: 'library'; tab: 'people' | 'projects' | 'artifacts'; personId?: string; projectId?: string; staleOnly?: boolean }
   | { name: 'admin' }
 
 const STEPS: Record<WorkItem['kind'], string[]> = {

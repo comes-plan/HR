@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { BASE_DATE } from '../data/mock'
-import { findCandidates } from '../lib/availability'
-import { addDays, daysBetween, fmtShort } from '../lib/date'
+import { findCandidates, updateNeed } from '../lib/availability'
+import { addDays, fmtShort } from '../lib/date'
 import { parseFilters } from '../lib/intent'
 import { fillOf } from '../lib/project'
 import { useStore } from '../store'
@@ -30,7 +30,7 @@ export function Home() {
   const soon = assignments
     .filter((a) => a.end >= BASE_DATE && a.end <= addDays(BASE_DATE, 30))
     .map((a) => ({ a, p: people.find((x) => x.id === a.personId)! }))
-  const stale = people.filter((p) => daysBetween(p.updatedAt, BASE_DATE) > 90)
+  const stale = people.filter((p) => updateNeed(p, assignments, projects))
   const short = projects
     .filter((p) => p.status !== '종료')
     .map((p) => ({ p, f: fillOf(p, assignments) }))
@@ -41,7 +41,7 @@ export function Home() {
     { title: '즉시 투입 가능 (향후 3개월)', value: ready.length, items: ready.map((c) => c.person.name), action: () => submit(QUICK) },
     { title: '30일 안에 투입 종료', value: soon.length, items: soon.map(({ a, p }) => `${p.name} (${fmtShort(a.end)})`), action: () => submit('다음 달 투입 현황 보여 줘') },
     { title: '충원이 덜 된 프로젝트', value: short.length, items: short.map(({ p, f }) => `${p.client} ${f.have}/${f.need}`), action: () => go({ name: 'library', tab: 'projects' }) },
-    { title: '이력 갱신 필요 (90일 이상)', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people' }) },
+    { title: '이력 갱신 필요', value: stale.length, items: stale.map((p) => p.name), action: () => go({ name: 'library', tab: 'people', staleOnly: true }) },
   ]
 
   return (
