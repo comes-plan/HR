@@ -5,7 +5,9 @@ import { fillOf } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
 import { addDays, daysBetween, fmtDot } from '../lib/date'
 import { orgOf, skillName, useStore, type Page } from '../store'
-import type { PersonType, Project } from '../types'
+import type { PersonType, Project, Requirement } from '../types'
+import { AssignModal, PersonEditModal, ProjectEditModal } from '../components/LibraryModals'
+import { ConfirmModal } from '../components/Modal'
 import { AvailabilityBadge, Button, Card, Icon, SectionTitle, TypeBadge } from '../components/ui'
 
 type LibPage = Extract<Page, { name: 'library' }>
@@ -44,6 +46,7 @@ function PeopleList() {
   const list = people.filter(
     (p) => (!type || p.type === type) && (!q || p.name.includes(q) || p.skills.some((s) => skillName(s.code).toLowerCase().includes(q.toLowerCase()))),
   )
+  const [adding, setAdding] = useState(false)
   return (
     <Card>
       <div className="flex items-center gap-2 border-b border-slate-100 p-3">
@@ -51,6 +54,7 @@ function PeopleList() {
           <Icon name="search" className="h-4 w-4 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="이름 또는 기술" className="flex-1 py-2 text-sm outline-none" />
         </div>
+        <Button variant="primary" onClick={() => setAdding(true)}>+ 인력 등록</Button>
         <select value={type} onChange={(e) => setType(e.target.value as PersonType | '')} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
           <option value="">전체 구분</option><option>정규직</option><option>프리랜서</option><option>인재풀</option>
         </select>
@@ -76,14 +80,16 @@ function PeopleList() {
           })}
         </tbody>
       </table>
+      {adding && <PersonEditModal onClose={() => setAdding(false)} onSaved={(id) => go({ name: 'library', tab: 'people', personId: id })} />}
     </Card>
   )
 }
 
 function PersonDetail({ id }: { id: string }) {
-  const { people, assignments, projects, go, submit } = useStore()
+  const { people, assignments, projects, go, submit, deletePerson } = useStore()
   const p = people.find((x) => x.id === id)
   const [tab, setTab] = useState<'info' | 'career' | 'edu' | 'cert' | 'history' | 'skills' | 'assign'>('info')
+  const [modal, setModal] = useState<'' | 'edit' | 'delete'>('')
   if (!p) return <div className="text-sm text-slate-500">인력을 찾을 수 없습니다.</div>
   const mine = assignments.filter((a) => a.personId === id).sort((a, b) => b.start.localeCompare(a.start))
   const tabs = [
@@ -109,7 +115,11 @@ function PersonDetail({ id }: { id: string }) {
             <div className="text-sm text-slate-500">{orgOf(p)} · {p.title} · 경력 {p.careerYears}년</div>
           </div>
         </div>
-        <Button variant="primary" onClick={() => submit(`${p.name} 제안용 이력서 만들어 줘`)}><Icon name="doc" /> 제안용 이력서 만들기</Button>
+        <div className="flex gap-1.5">
+          <Button onClick={() => setModal('edit')}>수정</Button>
+          <Button variant="danger" onClick={() => setModal('delete')}>삭제</Button>
+          <Button variant="primary" onClick={() => submit(`${p.name} 제안용 이력서 만들어 줘`)}><Icon name="doc" /> 제안용 이력서 만들기</Button>
+        </div>
       </Card>
       <Card>
         <div className="flex gap-1 border-b border-slate-100 px-3">
@@ -227,6 +237,13 @@ function PersonDetail({ id }: { id: string }) {
           ) : <div className="text-slate-500">투입 기록이 없습니다.</div>)}
         </div>
       </Card>
+      {modal === 'edit' && <PersonEditModal person={p} onClose={() => setModal('')} />}
+      {modal === 'delete' && (
+        <ConfirmModal title={`인력 삭제: ${p.name}`} confirmLabel="삭제" onClose={() => setModal('')} onConfirm={() => { deletePerson(p.id); go({ name: 'library', tab: 'people' }) }}>
+          <p><b>{p.name}</b> 님의 정보와 투입 {mine.length}건이 함께 삭제됩니다.{projects.some((x) => x.pm === p.id) && ' PM으로 지정된 프로젝트는 PM이 비게 됩니다.'}</p>
+          <p className="text-xs text-slate-500">목업에서는 새로고침하면 원래 데이터로 돌아옵니다. 실제 서비스에서는 퇴사 / 계약 종료 같은 상태 변경을 기본으로 하고, 삭제는 잘못 등록한 경우에만 쓰는 것을 권장합니다.</p>
+        </ConfirmModal>
+      )}
     </div>
   )
 }
@@ -237,9 +254,11 @@ function ProjectList() {
   const list = projects
     .filter((p) => !status || p.status === status)
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.start.localeCompare(b.start))
+  const [adding, setAdding] = useState(false)
   return (
     <Card>
       <div className="flex items-center gap-2 border-b border-slate-100 p-3 text-xs">
+        <Button variant="primary" onClick={() => setAdding(true)}>+ 프로젝트 등록</Button>
         {(['', '진행', '예정', '종료'] as const).map((s) => (
           <button key={s} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1 ${status === s ? 'bg-brand-900 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {s || '전체'} {s ? projects.filter((p) => p.status === s).length : projects.length}
@@ -272,6 +291,7 @@ function ProjectList() {
           })}
         </tbody>
       </table>
+      {adding && <ProjectEditModal onClose={() => setAdding(false)} onSaved={(id) => go({ name: 'library', tab: 'projects', projectId: id })} />}
     </Card>
   )
 }
@@ -282,8 +302,10 @@ const StatusBadge = ({ s }: { s: Project['status'] }) => (
 )
 
 function ProjectDetail({ id }: { id: string }) {
-  const { projects, assignments, people, go, submit } = useStore()
+  const { projects, assignments, people, go, submit, deleteProject, deleteAssignment } = useStore()
   const p = projects.find((x) => x.id === id)
+  const [modal, setModal] = useState<{ kind: '' | 'edit' | 'delete' | 'assign' | 'unassign'; req?: Requirement; id?: string }>({ kind: '' })
+  const close = () => setModal({ kind: '' })
   if (!p) return null
   const f = fillOf(p, assignments)
   const name = (pid: string) => people.find((x) => x.id === pid)
@@ -295,12 +317,12 @@ function ProjectDetail({ id }: { id: string }) {
           <div className="flex items-center gap-2 text-lg font-bold">{p.name} <span className="text-xs font-normal"><StatusBadge s={p.status} /></span></div>
           <div className="mt-1 text-sm text-slate-500">{p.client} · {p.domain} · {fmtDot(p.start)} ~ {fmtDot(p.end)} · PM {name(p.pm ?? '')?.name ?? '미지정'}</div>
         </div>
-        {p.status !== '종료' && (
-          <div className="flex gap-1.5">
-            <Button size="sm" variant="primary" onClick={() => submit(`${p.name} 인력 구성안 만들어 줘`)}>인력 구성</Button>
-            <Button size="sm" onClick={() => submit(`${p.name} 종료 처리`)}>종료 처리</Button>
-          </div>
-        )}
+        <div className="flex gap-1.5">
+          <Button size="sm" onClick={() => setModal({ kind: 'edit' })}>수정</Button>
+          <Button size="sm" variant="danger" onClick={() => setModal({ kind: 'delete' })}>삭제</Button>
+          {p.status !== '종료' && <Button size="sm" onClick={() => submit(`${p.name} 종료 처리`)}>종료 처리</Button>}
+          {p.status !== '종료' && <Button size="sm" variant="primary" onClick={() => submit(`${p.name} 인력 구성안 만들어 줘`)}>인력 구성 (AI)</Button>}
+        </div>
       </Card>
       <Card className="p-5">
         <SectionTitle right={<span className="text-xs text-slate-500">충원 {f.have}/{f.need}</span>}>필요 인력</SectionTitle>
@@ -314,20 +336,43 @@ function ProjectDetail({ id }: { id: string }) {
                 <td className="py-2 text-xs whitespace-nowrap">{fmtDot(req.start)} ~ {fmtDot(req.end)}</td>
                 <td className={`py-2 text-xs ${gap && p.status !== '종료' ? 'font-semibold text-amber-700' : ''}`}>{req.count - gap}/{req.count}</td>
                 <td className="py-2 text-xs">
-                  {assigned.map((a) => (
-                    <button key={a.id} onClick={() => go({ name: 'library', tab: 'people', personId: a.personId })} className="mr-2 hover:underline">
-                      {name(a.personId)?.name}{a.start !== req.start || a.end !== req.end ? ` (${fmtDot(a.start)}~${fmtDot(a.end)})` : ''}
-                    </button>
-                  ))}
-                  {!assigned.length && <span className="text-slate-400">-</span>}
+                  <div className="flex flex-wrap items-center gap-1">
+                    {assigned.map((a) => (
+                      <span key={a.id} className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5">
+                        <button onClick={() => go({ name: 'library', tab: 'people', personId: a.personId })} className="hover:underline">
+                          {name(a.personId)?.name}{a.start !== req.start || a.end !== req.end ? ` (${fmtDot(a.start)}~${fmtDot(a.end)})` : ''}
+                        </button>
+                        {p.status !== '종료' && <button onClick={() => setModal({ kind: 'unassign', id: a.id })} className="text-slate-400 hover:text-rose-600" aria-label="투입 해제">×</button>}
+                      </span>
+                    ))}
+                    {p.status !== '종료' && <button onClick={() => setModal({ kind: 'assign', req })} className="rounded border border-dashed border-slate-300 px-1.5 py-0.5 text-brand-500 hover:border-brand-500">+ 배정</button>}
+                    {p.status === '종료' && !assigned.length && <span className="text-slate-400">-</span>}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         {f.unassigned.length > 0 && <div className="mt-2 text-xs text-slate-500">역할 미지정 투입: {f.unassigned.map((a) => name(a.personId)?.name).join(', ')}</div>}
-        {p.status !== '종료' && <div className="mt-3 text-xs text-slate-400">기간 변경은 입력창에서: 예) "{p.name} 종료일 {Number(p.end.slice(5, 7)) % 12 + 1}월 말로 연장"</div>}
+        {p.status !== '종료' && <div className="mt-3 text-xs text-slate-400">기간은 수정 버튼 또는 입력창에서 바꿀 수 있음. 예) "{p.name} 종료일 {Number(p.end.slice(5, 7)) % 12 + 1}월 말로 연장"</div>}
       </Card>
+      {modal.kind === 'edit' && <ProjectEditModal project={p} onClose={close} />}
+      {modal.kind === 'assign' && modal.req && <AssignModal project={p} req={modal.req} onClose={close} />}
+      {modal.kind === 'unassign' && (() => {
+        const a = assignments.find((x) => x.id === modal.id)
+        return a ? (
+          <ConfirmModal title="투입 해제" confirmLabel="해제" onClose={close} onConfirm={() => deleteAssignment(a.id)}>
+            <p><b>{name(a.personId)?.name}</b> 님의 <b>{p.name}</b> 투입({fmtDot(a.start)} ~ {fmtDot(a.end)})을 해제합니다.</p>
+          </ConfirmModal>
+        ) : null
+      })()}
+      {modal.kind === 'delete' && (
+        <ConfirmModal title={`프로젝트 삭제: ${p.name}`} confirmLabel="삭제" onClose={close} onConfirm={() => { deleteProject(p.id); go({ name: 'library', tab: 'projects' }) }}>
+          <p><b>{p.name}</b>와 투입 {assignments.filter((a) => a.projectId === p.id).length}건이 함께 삭제됩니다.</p>
+          {p.status === '종료' && <p className="text-xs text-slate-500">이미 인력별 프로젝트 이력으로 옮겨진 기록은 남습니다.</p>}
+          <p className="text-xs text-slate-500">목업에서는 새로고침하면 원래 데이터로 돌아옵니다.</p>
+        </ConfirmModal>
+      )}
     </div>
   )
 }
@@ -348,7 +393,7 @@ function Artifacts() {
               <td className="px-4 py-2.5 text-xs">{a.type}</td>
               <td className="max-w-xs truncate px-4 py-2.5 text-xs text-slate-500">{a.request}</td>
               <td className="px-4 py-2.5 text-xs text-slate-500">{new Date(a.createdAt).toLocaleTimeString('ko-KR')}</td>
-              <td className="px-4 py-2.5 text-right"><Button size="sm" onClick={() => go({ name: 'work', focusId: a.workId, highlight: true })}>보기</Button></td>
+              <td className="px-4 py-2.5 text-right">{a.workId && <Button size="sm" onClick={() => go({ name: 'work', focusId: a.workId, highlight: true })}>보기</Button>}</td>
             </tr>
           ))}
         </tbody>

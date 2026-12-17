@@ -50,7 +50,7 @@ export function ItemsEditor<T extends object>({
         </div>
       </div>
       {notes}
-      {items.length === 0 && <div className="rounded-md border border-dashed border-slate-200 py-3 text-center text-xs text-slate-400">추출된 항목 없음</div>}
+      {items.length === 0 && <div className="rounded-md border border-dashed border-slate-200 py-3 text-center text-xs text-slate-400">항목 없음</div>}
       <div className="space-y-1.5">
         {items.map((it, i) => {
           const warn = warnRows.includes(i)

@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import * as mock from './data/mock'
 import { detectKind, findPerson, findProject, parseAssign, parseChange, parseFilters, parseProjectDraft, parseStatusMonth, refineFilters } from './lib/intent'
 import { statusByDate } from './lib/project'
+import { careerYearsOf } from './lib/career'
+import { BASE_DATE } from './data/base'
 import type { Artifact, Assignment, Filters, Person, Project, ProjectDraft, ProjectHistory, WorkItem } from './types'
 
 export type Page =
@@ -46,6 +48,13 @@ interface Store {
   assignMany: (workId: string, list: Omit<Assignment, 'id'>[]) => void
   changeProject: (workId: string, projectId: string, patch: Partial<Pick<Project, 'start' | 'end'>>, updates: Pick<Assignment, 'id' | 'start' | 'end'>[]) => void
   closeProject: (workId: string, projectId: string, closeDate: string, histories: { personId: string; item: ProjectHistory }[]) => void
+  /* 자료실 직접 입력 */
+  upsertPerson: (p: Person) => string
+  deletePerson: (id: string) => void
+  upsertProject: (p: Project, assignmentUpdates?: Pick<Assignment, 'id' | 'start' | 'end'>[]) => string
+  deleteProject: (id: string) => void
+  addAssignment: (a: Omit<Assignment, 'id'>) => void
+  deleteAssignment: (id: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -225,13 +234,75 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [works, projects, updateWork],
   )
 
+  const logDirect = (title: string) =>
+    setArtifacts((a) => [{ id: uid('D'), createdAt: now(), title, type: '직접 입력', request: '자료실에서 직접 입력' }, ...a])
+
+  const upsertPerson = useCallback((p: Person) => {
+    const id = p.id || uid(p.type === '정규직' ? 'H' : p.type === '프리랜서' ? 'F' : 'R')
+    const saved = { ...p, id, careerYears: careerYearsOf(p.careers), updatedAt: BASE_DATE }
+    setPeople((ps) => (ps.some((x) => x.id === id) ? ps.map((x) => (x.id === id ? saved : x)) : [...ps, saved]))
+    logDirect(`${p.id ? '인력 수정' : '인력 등록'}: ${p.name}`)
+    return id
+  }, [])
+
+  const deletePerson = useCallback((id: string) => {
+    const p = people.find((x) => x.id === id)
+    setPeople((ps) => ps.filter((x) => x.id !== id))
+    setAssignments((as) => as.filter((a) => a.personId !== id))
+    setProjects((ps) => ps.map((x) => (x.pm === id ? { ...x, pm: undefined } : x)))
+    logDirect(`인력 삭제: ${p?.name ?? id}`)
+  }, [people])
+
+  const upsertProject = useCallback((p: Project, assignmentUpdates: Pick<Assignment, 'id' | 'start' | 'end'>[] = []) => {
+    const id = p.id || `P${100 + projects.length}`
+    const saved: Project = {
+      ...p, id,
+      status: p.status === '종료' ? '종료' : statusByDate(p.start, p.end),
+      requirements: p.requirements.map((r, i) => (r.id.startsWith('NEW') ? { ...r, id: `${id}-R${i}-${Date.now().toString(36).slice(-3)}` } : r)),
+    }
+    setProjects((ps) => (ps.some((x) => x.id === id) ? ps.map((x) => (x.id === id ? saved : x)) : [...ps, saved]))
+    setAssignments((as) => {
+      let next = as.map((a) => { const u = assignmentUpdates.find((x) => x.id === a.id); return u ? { ...a, start: u.start, end: u.end } : a })
+      // PM을 지정했는데 아직 투입이 없으면 PM 투입을 만든다
+      if (saved.pm && !next.some((a) => a.projectId === id && a.personId === saved.pm)) {
+        next = [...next, { id: uid('A'), personId: saved.pm, projectId: id, requirementId: saved.requirements.find((r) => r.role === 'PM')?.id, start: saved.start, end: saved.end, role: 'PM' }]
+      }
+      return next
+    })
+    logDirect(`${p.id ? '프로젝트 수정' : '프로젝트 등록'}: ${p.name}`)
+    return id
+  }, [projects.length])
+
+  const deleteProject = useCallback((id: string) => {
+    const p = projects.find((x) => x.id === id)
+    setProjects((ps) => ps.filter((x) => x.id !== id))
+    setAssignments((as) => as.filter((a) => a.projectId !== id))
+    logDirect(`프로젝트 삭제: ${p?.name ?? id}`)
+  }, [projects])
+
+  const addAssignment = useCallback((a: Omit<Assignment, 'id'>) => {
+    setAssignments((as) => [...as, { ...a, id: uid('A') }])
+    const p = people.find((x) => x.id === a.personId)
+    const pr = projects.find((x) => x.id === a.projectId)
+    logDirect(`투입 배정: ${p?.name} → ${pr?.name}`)
+  }, [people, projects])
+
+  const deleteAssignment = useCallback((id: string) => {
+    const a = assignments.find((x) => x.id === id)
+    setAssignments((as) => as.filter((x) => x.id !== id))
+    const p = people.find((x) => x.id === a?.personId)
+    const pr = projects.find((x) => x.id === a?.projectId)
+    logDirect(`투입 해제: ${p?.name} → ${pr?.name}`)
+  }, [assignments, people, projects])
+
   const value = useMemo<Store>(
     () => ({
       page, go, people, projects, assignments, works, artifacts,
       submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment,
       saveProject, assignMany, changeProject, closeProject,
+      upsertPerson, deletePerson, upsertProject, deleteProject, addAssignment, deleteAssignment,
     }),
-    [page, go, people, projects, assignments, works, artifacts, submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment, saveProject, assignMany, changeProject, closeProject],
+    [page, go, people, projects, assignments, works, artifacts, submit, refine, completeWork, updateWork, updateFilters, savePerson, saveAssignment, saveProject, assignMany, changeProject, closeProject, upsertPerson, deletePerson, upsertProject, deleteProject, addAssignment, deleteAssignment],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

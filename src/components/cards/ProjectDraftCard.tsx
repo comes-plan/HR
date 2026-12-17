@@ -1,24 +1,16 @@
 import { useState } from 'react'
-import { DOMAINS } from '../../data/mock'
-import { overlaps } from '../../lib/date'
 import { useStore } from '../../store'
 import type { ProjectDraft, WorkItem } from '../../types'
-import { RequirementsEditor } from '../RequirementsEditor'
+import { ProjectForm } from '../ProjectForm'
 import { Button, Icon } from '../ui'
 
 export function ProjectDraftCard({ work }: { work: WorkItem }) {
-  const { saveProject, people, assignments, projects, submit, go } = useStore()
+  const { saveProject, projects, submit, go } = useStore()
   const [d, setD] = useState<ProjectDraft>(work.projectDraft!)
   const set = (patch: Partial<ProjectDraft>) => setD((x) => ({ ...x, ...patch }))
-  const low = d.lowConfidence
   const dup = projects.find((p) => p.id === work.projectId)
   const saved = projects.find((p) => p.id === work.resultId)
 
-  // PM 후보: 경력 10년 이상 사내 / 프리랜서 인력 중 기간이 비는 사람 우선
-  const pmCands = people
-    .filter((p) => p.type !== '인재풀' && p.careerYears >= 10)
-    .map((p) => ({ p, free: !assignments.some((a) => a.personId === p.id && overlaps(a.start, a.end, d.start, d.end)) }))
-    .sort((a, b) => Number(b.free) - Number(a.free) || b.p.careerYears - a.p.careerYears)
 
   if (saved) {
     return (
@@ -32,35 +24,7 @@ export function ProjectDraftCard({ work }: { work: WorkItem }) {
     )
   }
 
-  const input = 'w-full rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-brand-500'
-  const warn = (k: string) => (low.includes(k) ? 'border-amber-300 bg-amber-50' : '')
-  const form = (
-    <div className="space-y-4">
-      <div className="grid grid-cols-6 gap-2.5">
-        <label className="col-span-3"><span className="mb-0.5 block text-[11px] text-slate-500">프로젝트명</span><input value={d.name} onChange={(e) => set({ name: e.target.value })} className={input} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">고객사</span><input value={d.client} onChange={(e) => set({ client: e.target.value })} className={input} /></label>
-        <label><span className="mb-0.5 block text-[11px] text-slate-500">도메인 {low.includes('domain') && <span className="text-amber-700">확인 필요</span>}</span>
-          <select value={d.domain} onChange={(e) => set({ domain: e.target.value })} className={`${input} ${warn('domain')}`}>{DOMAINS.map((x) => <option key={x}>{x}</option>)}</select>
-        </label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">시작 {low.includes('period') && <span className="text-amber-700">기간을 찾지 못함</span>}</span>
-          <input type="date" value={d.start} onChange={(e) => set({ start: e.target.value })} className={`${input} ${warn('period')}`} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">종료</span>
-          <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} className={`${input} ${warn('period')}`} /></label>
-        <label className="col-span-2"><span className="mb-0.5 block text-[11px] text-slate-500">PM (선택)</span>
-          <select value={d.pm ?? ''} onChange={(e) => set({ pm: e.target.value || undefined })} className={input}>
-            <option value="">나중에 지정</option>
-            {pmCands.map(({ p, free }) => <option key={p.id} value={p.id}>{p.name} ({p.type}, {p.careerYears}년){free ? '' : ' - 기간 겹침'}</option>)}
-          </select>
-        </label>
-      </div>
-      <RequirementsEditor
-        items={d.requirements}
-        onChange={(v) => set({ requirements: v })}
-        warnIds={low.filter((k) => k.startsWith('req:')).map((k) => k.slice(4)).concat(low.includes('requirements') ? d.requirements.map((r) => r.id) : [])}
-        defaults={{ start: d.start, end: d.end }}
-      />
-    </div>
-  )
+  const form = <ProjectForm value={d} onChange={set} />
 
   return (
     <div className="space-y-4">

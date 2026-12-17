@@ -217,7 +217,8 @@ export interface Artifact {
   id: string
   createdAt: string
   title: string
-  type: '인력 등록' | '인력 검색 결과' | '제안용 이력서' | '투입 현황 리포트' | '투입 등록' | '프로젝트 등록' | '프로젝트 변경' | '프로젝트 종료'
+  type: '인력 등록' | '인력 검색 결과' | '제안용 이력서' | '투입 현황 리포트' | '투입 등록' | '프로젝트 등록' | '프로젝트 변경' | '프로젝트 종료' | '직접 입력'
   request: string
-  workId: string
+  /** AI 요청으로 만든 산출물만 작업 화면의 카드와 연결된다 */
+  workId?: string
 }
