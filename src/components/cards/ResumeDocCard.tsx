@@ -1,3 +1,4 @@
+import { isLive } from '../../lib/project'
 import { useRef, useState } from 'react'
 import { BASE_DATE } from '../../data/mock'
 import { describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../../lib/career'
@@ -32,7 +33,7 @@ export function ResumeDocCard({ work }: { work: WorkItem }) {
   }
 
   const ongoing = assignments
-    .filter((a) => a.personId === p.id && a.end >= BASE_DATE)
+    .filter((a) => a.personId === p.id && isLive(a, projects))
     .sort((a, b) => b.start.localeCompare(a.start))
     .map((a) => ({ a, pr: projects.find((x) => x.id === a.projectId) }))
   const th = 'border border-slate-300 bg-slate-100 px-2 py-1.5 text-left font-semibold'

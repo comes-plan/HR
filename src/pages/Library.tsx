@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BASE_DATE } from '../data/mock'
-import { fillOf } from '../lib/project'
+import { fillOf, isLive } from '../lib/project'
 import { checkCareers, describeEdu, finalEducation, fmtMonths, fmtYM, monthsOf, totalCareerMonths, visibleEducations } from '../lib/career'
 import { workState, updateNeed, type WorkState } from '../lib/availability'
 import { addDays, fmtDot } from '../lib/date'
@@ -66,12 +66,12 @@ function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
         <select value={state} onChange={(e) => setState(e.target.value as StateFilter)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
           <option value="">전체 상태</option><option>투입 중</option><option>대기</option><option>대기 (예정 없음)</option>
         </select>
-        <label className="flex items-center gap-1.5 px-1 text-sm text-slate-600"><input type="checkbox" checked={stale} onChange={(e) => setStale(e.target.checked)} /> 갱신 필요만</label>
+        <label className="flex items-center gap-1.5 px-1 text-sm text-slate-600"><input type="checkbox" checked={stale} onChange={(e) => setStale(e.target.checked)} /> 갱신 / 확인 필요만</label>
         <span className="ml-auto text-xs text-slate-500">{rows.length}명</span>
       </div>
       <table className="m-cards w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
-          <tr><th className="px-4 py-2">이름</th><th className="px-4 py-2">구분 / 소속</th><th className="px-4 py-2">주요 기술</th><th className="px-4 py-2">경력</th><th className="px-4 py-2">현재 상태 (기준일)</th><th className="px-4 py-2">이력 갱신</th></tr>
+          <tr><th className="px-4 py-2">이름</th><th className="px-4 py-2">구분 / 소속</th><th className="px-4 py-2">주요 기술</th><th className="px-4 py-2">경력</th><th className="px-4 py-2">현재 상태 (기준일)</th><th className="px-4 py-2">이력 갱신 / 확인</th></tr>
         </thead>
         <tbody>
           {rows.map(({ p, w, need }) => {
@@ -82,7 +82,7 @@ function PeopleList({ staleOnly = false }: { staleOnly?: boolean }) {
                 <td className="m-full order-5 px-4 py-2.5 text-xs text-slate-600">{p.skills.slice(0, 4).map((s) => skillName(s.code)).join(', ')}</td>
                 <td data-l="· 경력" className="order-4 whitespace-nowrap px-4 py-2.5 text-xs">{p.careerYears}년</td>
                 <td className="order-3 px-4 py-2.5"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATE_STYLE[w.state]}`}>{w.state}</span> <span className="text-xs text-slate-500">{w.note}</span></td>
-                <td data-l="이력 갱신" title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && ' (갱신 필요)'}</td>
+                <td data-l={p.type === '인재풀' ? '마지막 확인' : '이력 갱신'} title={need ?? undefined} className={`m-full order-6 px-4 py-2.5 text-xs ${need ? 'font-semibold text-amber-600' : 'm-hide text-slate-500'}`}>{fmtDot(p.updatedAt)}{need && (p.type === '인재풀' ? ' (확인 필요)' : ' (갱신 필요)')}</td>
               </tr>
             )
           })}
@@ -106,7 +106,7 @@ function PersonDetail({ id }: { id: string }) {
     { k: 'career', l: `경력 ${p.careers.length}` },
     { k: 'edu', l: `학력 ${visibleEducations(p.educations).length}` },
     { k: 'cert', l: `자격 / 교육 ${p.certificates.length + p.trainings.length}` },
-    { k: 'history', l: `프로젝트 ${p.history.length + mine.filter((a) => a.end >= BASE_DATE).length}` },
+    { k: 'history', l: `프로젝트 ${p.history.length + mine.filter((a) => isLive(a, projects)).length}` },
     { k: 'skills', l: `기술 ${p.skills.length}` },
     { k: 'assign', l: `투입 현황 ${mine.length}` },
   ] as const
@@ -141,7 +141,7 @@ function PersonDetail({ id }: { id: string }) {
             <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-3">
               {[
                 ['연락처', p.phone], ['이메일', p.email], ['소속', orgOf(p)],
-                ['총 경력', `${fmtMonths(totalCareerMonths(p.careers))} (자동 계산)`], ['최종학력', describeEdu(finalEducation(p.educations))], ['이력 갱신일', `${fmtDot(p.updatedAt)}${updateNeed(p, assignments, projects) ? ` - 갱신 필요: ${updateNeed(p, assignments, projects)}` : ''}`],
+                ['총 경력', `${fmtMonths(totalCareerMonths(p.careers))} (자동 계산)`], ['최종학력', describeEdu(finalEducation(p.educations))], [p.type === '인재풀' ? '마지막 확인일' : '이력 갱신일', `${fmtDot(p.updatedAt)}${updateNeed(p, assignments, projects) ? ` - ${p.type === '인재풀' ? '확인' : '갱신'} 필요: ${updateNeed(p, assignments, projects)}` : ''}`],
               ].map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="mt-0.5">{v}</dd></div>
               ))}
@@ -208,7 +208,7 @@ function PersonDetail({ id }: { id: string }) {
           )}
           {tab === 'history' && (
             <ul className="space-y-2">
-              {mine.filter((a) => a.end >= BASE_DATE).map((a) => {
+              {mine.filter((a) => isLive(a, projects)).map((a) => {
                 const pr = projects.find((x) => x.id === a.projectId)
                 return (
                   <li key={a.id} className="rounded-lg border border-dashed border-brand-500/40 bg-brand-50/40 p-3">
@@ -233,7 +233,7 @@ function PersonDetail({ id }: { id: string }) {
               <tbody>
                 {mine.map((a) => {
                   const pr = projects.find((x) => x.id === a.projectId)
-                  const st = a.end < BASE_DATE ? '종료' : a.start > BASE_DATE ? '예정' : a.end <= addDays(BASE_DATE, 30) ? '종료 임박' : '진행'
+                  const st = !isLive(a, projects) ? '종료' : a.start > BASE_DATE ? '예정' : a.end <= addDays(BASE_DATE, 30) ? '종료 임박' : '진행'
                   return (
                     <tr key={a.id} className="border-t border-slate-100">
                       <td className="m-grow order-1 py-2"><button onClick={() => go({ name: 'library', tab: 'projects', projectId: a.projectId })} className="text-left hover:underline">{pr?.name}</button></td>

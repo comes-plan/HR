@@ -1,7 +1,7 @@
 import { BASE_DATE } from '../../data/mock'
 import { daysBetween, fmtShort, fromISO, overlaps } from '../../lib/date'
 import { describeMonth, monthRange } from '../../lib/intent'
-import { fillOf } from '../../lib/project'
+import { fillOf, isLive } from '../../lib/project'
 import { useStore } from '../../store'
 import type { WorkItem } from '../../types'
 import { Button, Icon, TypeBadge, downloadText } from '../ui'
@@ -23,7 +23,7 @@ export function StatusReportCard({ work }: { work: WorkItem }) {
   const idle = staff.filter((p) => inMonth(p.id).length === 0)
   const ending = assignments.filter((a) => a.end >= month && a.end <= monthEnd)
   // 투입이 빨리 끝나는 사람부터, 투입이 없는 인원은 맨 아래
-  const firstEnd = (pid: string) => assignments.filter((a) => a.personId === pid && a.end >= BASE_DATE).map((a) => a.end).sort()[0] ?? '9999'
+  const firstEnd = (pid: string) => assignments.filter((a) => a.personId === pid && isLive(a, projects)).map((a) => a.end).sort()[0] ?? '9999'
   const colorOf = (pid: string) => COLORS[projects.findIndex((p) => p.id === pid) % COLORS.length]
   const pct = (d: string) => Math.max(0, Math.min(100, (daysBetween(rangeStart, d) / total) * 100))
   const todayPct = pct(BASE_DATE)

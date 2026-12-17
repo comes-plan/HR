@@ -6,11 +6,13 @@
 import { BASE_DATE, DOMAINS, skillCodes } from '../data/mock'
 import { ROLE_SKILLS, ROLE_TOOLS } from '../data/generate'
 import type { AssignDraft, Filters, Person, PersonType, Project, ProjectChange, ProjectDraft, RequestKind, Requirement } from '../types'
-import { addDays, addMonths, inferYear, monthEnd, monthStart, nextMonth } from './date'
+import { addDays, addMonths, fromISO, inferYear, monthEnd, monthStart, nextMonth } from './date'
 
 export function detectKind(text: string, hasFile: boolean): RequestKind {
   const t = text.replace(/\s+/g, ' ')
   if (hasFile) return /(rfp|제안요청|요구사항|과업|프로젝트)/i.test(t) ? 'project' : 'resume'
+  // 근태 / 휴가는 그룹웨어 데이터라 아직 연동되지 않음
+  if (/(휴가|연차|반차|병가|휴무|근태|출퇴근|출근|퇴근)/.test(t)) return 'attendance'
   if (/(종료 ?처리|종료해|종료시켜|마감 ?처리)/.test(t)) return 'projectClose'
   if (/(연장|단축)|((종료일|시작일|기간).*(변경|바꿔|로))/.test(t) && !/투입 ?등록/.test(t)) return 'projectChange'
   if (/(인력 ?구성|구성안|충원)/.test(t)) return 'staffing'
@@ -65,6 +67,15 @@ function parsePeriod(t: string): { start: string; end: string } {
     }
   }
 
+  // 이번 주 / 다음 주 / 이번 달 (기간을 따로 말하지 않은 경우)
+  if (!/\d{1,2}\s*개월/.test(t)) {
+    const dow = (fromISO(BASE_DATE).getDay() + 6) % 7 // 월=0 ... 일=6
+    const sunday = addDays(BASE_DATE, 6 - dow)
+    if (/이번 ?주/.test(t)) return { start: BASE_DATE, end: sunday }
+    if (/다음 ?주/.test(t)) return { start: addDays(sunday, 1), end: addDays(sunday, 7) }
+    if (/이번 ?달/.test(t)) return { start: BASE_DATE, end: monthEnd(Number(BASE_DATE.slice(0, 4)), Number(BASE_DATE.slice(5, 7))) }
+  }
+
   let start = addDays(BASE_DATE, 1)
   if (/다음 ?달/.test(t)) {
     const { y, m } = nextMonth()
@@ -77,6 +88,7 @@ function parsePeriod(t: string): { start: string; end: string } {
       start = monthStart(y, m)
     }
   }
+  if (/이번 ?주/.test(t)) start = BASE_DATE
   if (full.length === 1) start = full[0]
 
   const dur = t.match(/(\d{1,2})\s*개월/)
@@ -217,6 +229,7 @@ export function parseChange(text: string, projects: Project[]): ProjectChange {
 
 export function parseStatusMonth(text: string): string {
   if (/이번 ?달/.test(text)) return BASE_DATE.slice(0, 8) + '01'
+  if (/(지난|저번) ?달|전월/.test(text)) return addMonths(BASE_DATE.slice(0, 8) + '01', -1)
   const mm = text.match(/(\d{1,2})월/)
   if (mm) {
     const m = Number(mm[1])

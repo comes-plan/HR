@@ -150,7 +150,7 @@ export interface Candidate {
   score: number
 }
 
-export type RequestKind = 'resume' | 'search' | 'resumeDoc' | 'status' | 'assign' | 'project' | 'staffing' | 'projectChange' | 'projectClose' | 'unknown'
+export type RequestKind = 'resume' | 'search' | 'resumeDoc' | 'status' | 'assign' | 'project' | 'staffing' | 'projectChange' | 'projectClose' | 'attendance' | 'unknown'
 
 export interface ExtractedResume {
   fileName: string

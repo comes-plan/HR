@@ -22,6 +22,7 @@ const STEPS: Record<WorkItem['kind'], string[]> = {
   staffing: ['필요 인력과 현재 배정 확인', '역할별 후보 조회 (기술 / 기간 / 도메인)', '가용성 기준 정렬'],
   projectChange: ['요청 문장 해석 (AI)', '변경 전 / 후 비교', '영향받는 투입 확인'],
   projectClose: ['대상 프로젝트 확인', '투입 인원 정리', '인원별 프로젝트 이력 초안 작성 (AI)'],
+  attendance: ['요청 해석', '연동된 데이터 확인'],
   unknown: ['요청 해석'],
 }
 

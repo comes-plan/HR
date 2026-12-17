@@ -11,7 +11,7 @@ const NAV: { key: Page['name']; label: string; icon: string; page: Page }[] = [
 ]
 
 export function Sidebar() {
-  const { page, go, works } = useStore()
+  const { page, go } = useStore()
   return (
     <>
     {/* 데스크톱: 왼쪽 메뉴 */}
@@ -33,9 +33,6 @@ export function Sidebar() {
             >
               <Icon name={n.icon} />
               {n.label}
-              {n.key === 'work' && works.length > 0 && (
-                <span className="ml-auto rounded-full bg-gold-400/20 px-2 text-[11px] text-gold-400">{works.length}</span>
-              )}
             </button>
           )
         })}
@@ -62,7 +59,6 @@ export function Sidebar() {
           <button key={n.key} onClick={() => go(n.page)} className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] ${active ? 'font-semibold text-brand-900' : 'text-slate-500'}`}>
             <Icon name={n.icon} className="h-5 w-5" />
             {n.label}
-            {n.key === 'work' && works.length > 0 && <span className="absolute top-1.5 right-[30%] rounded-full bg-gold-400 px-1.5 text-[10px] leading-4 text-white">{works.length}</span>}
           </button>
         )
       })}

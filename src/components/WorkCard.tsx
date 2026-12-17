@@ -23,6 +23,7 @@ const TITLE: Record<WorkItem['kind'], { label: string; icon: string }> = {
   staffing: { label: '인력 구성안', icon: 'user' },
   projectChange: { label: '프로젝트 기간 변경', icon: 'chart' },
   projectClose: { label: '프로젝트 종료 처리', icon: 'check' },
+  attendance: { label: '근태 문의', icon: 'spark' },
   unknown: { label: '요청 확인', icon: 'spark' },
 }
 
@@ -56,6 +57,13 @@ export function WorkCard({ work, latest, highlight }: { work: WorkItem; latest: 
             {work.kind === 'staffing' && <StaffingCard work={work} />}
             {work.kind === 'projectChange' && <ProjectChangeCard work={work} />}
             {work.kind === 'projectClose' && <ProjectCloseCard work={work} />}
+            {work.kind === 'attendance' && (
+              <div className="space-y-3 text-sm text-slate-600">
+                <p>근태(휴가 / 출퇴근) 정보는 아직 연동되지 않았습니다. 근태는 그룹웨어(Amaranth 10)에서 관리하고 있어, 연동 방식은 추후 검토 예정입니다.</p>
+                <p className="text-xs text-slate-500">프로젝트 투입 일정은 투입 현황에서 볼 수 있습니다.</p>
+                <button onClick={() => submit('다음 달 투입 현황 보여 줘')} className="rounded-full border border-slate-200 px-3 py-1.5 text-xs hover:border-brand-500 hover:text-brand-700">다음 달 투입 현황 보여 줘</button>
+              </div>
+            )}
             {work.kind === 'unknown' && (
               <div className="space-y-3 text-sm text-slate-600">
                 <p>요청을 이해하지 못했습니다. 지금 할 수 있는 일은 아래와 같습니다.</p>

@@ -1,6 +1,7 @@
 import { BASE_DATE } from '../data/mock'
 import type { Assignment, Availability, Candidate, Filters, Person, Project } from '../types'
-import { daysBetween, fmtShort, overlaps } from './date'
+import { daysBetween, fmtDot, fmtShort, overlaps } from './date'
+import { isLive } from './project'
 
 export const AVAILABILITY_ORDER: Availability[] = ['즉시 가능', '곧 가능', '조정 필요', '외부']
 
@@ -11,7 +12,7 @@ export function classify(
   assignments: Assignment[],
   projects: Project[],
 ): { availability: Availability; note: string } {
-  if (person.type === '인재풀') return { availability: '외부', note: `인재풀 / 이력 갱신 ${person.updatedAt}` }
+  if (person.type === '인재풀') return { availability: '외부', note: `인재풀 / 마지막 확인 ${fmtDot(person.updatedAt)}` }
   const mine = assignments.filter((a) => a.personId === person.id)
   const clash = mine.filter((a) => overlaps(a.start, a.end, f.start, f.end))
   const pname = (id: string) => projects.find((p) => p.id === id)?.name ?? id
@@ -19,7 +20,7 @@ export function classify(
     const a = clash[0]
     return { availability: '조정 필요', note: `${pname(a.projectId)} 투입 중 (~${fmtShort(a.end)})` }
   }
-  const current = mine.find((a) => a.start <= BASE_DATE && a.end >= BASE_DATE)
+  const current = mine.find((a) => a.start <= BASE_DATE && isLive(a, projects))
   if (current) return { availability: '곧 가능', note: `${fmtShort(current.end)} 투입 종료 예정` }
   return { availability: '즉시 가능', note: '현재 투입 없음' }
 }
@@ -56,7 +57,7 @@ export function workState(p: Person, assignments: Assignment[], projects: Projec
   const pname = (id: string) => projects.find((x) => x.id === id)?.name ?? id
   if (p.type === '인재풀') return { state: '외부', note: '', idle: false }
   const mine = assignments.filter((a) => a.personId === p.id)
-  const cur = mine.find((a) => a.start <= BASE_DATE && a.end >= BASE_DATE)
+  const cur = mine.find((a) => a.start <= BASE_DATE && isLive(a, projects))
   if (cur) return { state: '투입 중', note: `${pname(cur.projectId)} (~${fmtShort(cur.end)})`, idle: false }
   const next = mine.filter((a) => a.start > BASE_DATE).sort((a, b) => a.start.localeCompare(b.start))[0]
   return { state: '대기', note: next ? `${fmtShort(next.start)} ${pname(next.projectId)} 투입 예정` : '', idle: !next }
@@ -66,14 +67,14 @@ export function workState(p: Person, assignments: Assignment[], projects: Projec
 export const POOL_CHECK_DAYS = 90
 
 /**
- * 이력 갱신 필요 판단
+ * 이력 갱신 / 확인 필요 판단
  * - 정규직 / 프리랜서: 마지막 갱신일 이후에 끝난 투입이 있으면 (새 경험이 이력에 확인되지 않음)
  * - 인재풀: 투입 기록이 없으므로 마지막 확인일로부터 POOL_CHECK_DAYS 경과
  */
 export function updateNeed(p: Person, assignments: Assignment[], projects: Project[]): string | null {
   if (p.type === '인재풀') return daysBetween(p.updatedAt, BASE_DATE) > POOL_CHECK_DAYS ? `마지막 확인 후 ${POOL_CHECK_DAYS}일 경과` : null
   const ended = assignments
-    .filter((a) => a.personId === p.id && a.end < BASE_DATE && a.end > p.updatedAt)
+    .filter((a) => a.personId === p.id && !isLive(a, projects) && a.end > p.updatedAt)
     .sort((a, b) => b.end.localeCompare(a.end))
   if (!ended.length) return null
   const name = projects.find((x) => x.id === ended[0].projectId)?.name ?? ''
