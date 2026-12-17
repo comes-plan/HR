@@ -14,10 +14,20 @@ body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
 
-/* 모바일: 넓은 표는 가로 스크롤 */
+/* 모바일: m-cards 표는 행을 카드처럼 배치 (표별 배치는 order-* / m-* 클래스로 지정) */
 @media (max-width: 767px) {
-  main table { display: block; overflow-x: auto; }
-  main table th, main table td { white-space: nowrap; padding-right: 0.75rem; }
+  table.m-cards, table.m-cards > tbody { display: block; width: 100%; }
+  table.m-cards > thead { display: none; }
+  table.m-cards > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; padding: 0.75rem; border: 0; border-top: 1px solid #f1f5f9; }
+  table.m-cards > tbody > tr:first-child { border-top: 0; }
+  table.m-cards.m-flush > tbody > tr { padding-left: 0; padding-right: 0; }
+  table.m-cards > tbody > tr > td { display: block; width: auto; padding: 0; border: 0; text-align: left; white-space: normal; }
+  table.m-cards > tbody > tr::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  table.m-cards.m-nobreak > tbody > tr::after { display: none; }
+  table.m-cards td.m-grow { flex: 1 1 0; min-width: 0; }
+  table.m-cards td.m-full { flex-basis: 100%; }
+  table.m-cards td.m-hide { display: none; }
+  table.m-cards td[data-l]::before { content: attr(data-l) " "; color: #94a3b8; font-size: 11px; font-weight: 400; }
 }
 
 @keyframes fade-in {

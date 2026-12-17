@@ -57,14 +57,14 @@ export function ProjectChangeCard({ work }: { work: WorkItem }) {
       <div>
         <h4 className="mb-1.5 text-sm font-semibold">영향받는 투입 {changed.length}명 <span className="font-normal text-slate-400">/ 전체 {mine.length}명</span></h4>
         {changed.length === 0 ? <div className="text-xs text-slate-500">바뀌는 투입이 없습니다.</div> : (
-          <table className="w-full text-sm">
+          <table className="m-cards m-flush m-nobreak w-full text-sm">
             <tbody>
               {changed.map(({ a, start, end, forced }) => (
                 <tr key={a.id} className="border-t border-slate-100">
-                  <td className="py-1.5">{people.find((p) => p.id === a.personId)?.name} <span className="text-xs text-slate-500">{a.role}</span></td>
-                  <td className="text-xs text-slate-500 line-through">{fmtDot(a.start)} ~ {fmtDot(a.end)}</td>
-                  <td className="text-xs font-medium">{fmtDot(start)} ~ {fmtDot(end)}</td>
-                  <td className="text-xs text-amber-700">{forced ? '새 기간을 벗어나 조정' : ''}</td>
+                  <td className="m-full order-1 py-1.5">{people.find((p) => p.id === a.personId)?.name} <span className="text-xs text-slate-500">{a.role}</span></td>
+                  <td className="order-2 text-xs text-slate-500 line-through">{fmtDot(a.start)} ~ {fmtDot(a.end)}</td>
+                  <td data-l="→" className="order-3 text-xs font-medium">{fmtDot(start)} ~ {fmtDot(end)}</td>
+                  <td className={`m-full order-4 text-xs text-amber-700 ${forced ? '' : 'm-hide'}`}>{forced ? '새 기간을 벗어나 조정' : ''}</td>
                 </tr>
               ))}
             </tbody>

@@ -58,7 +58,7 @@ export function SearchResultCard({ work, latest }: { work: WorkItem; latest: boo
         <div key={g.a}>
           <div className="mb-1.5 flex items-center gap-2"><AvailabilityBadge a={g.a} /></div>
           <div className="overflow-hidden rounded-lg border border-slate-200">
-            <table className="w-full text-sm">
+            <table className="m-cards w-full text-sm">
               <tbody>
                 {g.items.map((c) => <Row key={c.person.id} c={c} onOpen={() => go({ name: 'library', tab: 'people', personId: c.person.id })}
                   onDoc={() => submit(`${c.person.name} 제안용 이력서 만들어 줘`)}
@@ -82,11 +82,11 @@ export function SearchResultCard({ work, latest }: { work: WorkItem; latest: boo
 function Row({ c, onOpen, onDoc, onAssign }: { c: Candidate; onOpen: () => void; onDoc: () => void; onAssign: () => void }) {
   return (
     <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-      <td className="w-44 px-3 py-2.5">
+      <td className="m-grow order-1 w-44 px-3 py-2.5">
         <button onClick={onOpen} className="font-semibold text-slate-900 hover:text-brand-500 hover:underline">{c.person.name}</button>
         <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500"><TypeBadge t={c.person.type} /> {orgOf(c.person)} · {c.person.title}</div>
       </td>
-      <td className="px-3 py-2.5">
+      <td className="m-full order-3 px-3 py-2.5">
         <div className="flex flex-wrap gap-1">
           {c.matched.map((s) => <span key={s} className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] text-emerald-700">{skillName(s)}</span>)}
           {c.missing.map((s) => <span key={s} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-400 line-through">{skillName(s)}</span>)}
@@ -95,8 +95,8 @@ function Row({ c, onOpen, onDoc, onAssign }: { c: Candidate; onOpen: () => void;
           총 경력 {c.person.careerYears}년{c.domainMatch && ' · 해당 도메인 경험 있음'}
         </div>
       </td>
-      <td className="w-56 px-3 py-2.5 text-xs text-slate-600">{c.note}</td>
-      <td className="w-40 px-3 py-2.5 text-right">
+      <td className="m-full order-4 w-56 px-3 py-2.5 text-xs text-slate-600">{c.note}</td>
+      <td className="order-2 w-40 px-3 py-2.5 text-right">
         <div className="flex justify-end gap-1">
           <Button size="sm" onClick={onDoc}>이력서</Button>
           {c.person.type !== '인재풀' && <Button size="sm" onClick={onAssign}>투입</Button>}

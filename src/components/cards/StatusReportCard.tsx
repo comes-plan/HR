@@ -101,17 +101,17 @@ export function StatusReportCard({ work }: { work: WorkItem }) {
       <div>
         <h4 className="mb-2 text-sm font-semibold">프로젝트별 충원 현황 (진행 / 예정)</h4>
         <div className="overflow-hidden rounded-lg border border-slate-200">
-          <table className="w-full text-sm">
+          <table className="m-cards w-full text-sm">
             <thead className="bg-slate-50 text-left text-[11px] text-slate-500"><tr><th className="px-3 py-1.5">프로젝트</th><th className="px-3">기간</th><th className="px-3">충원</th><th className="px-3">부족한 역할</th></tr></thead>
             <tbody>
               {projects.filter((p) => p.status !== '종료').sort((a, b) => a.start.localeCompare(b.start)).map((p) => {
                 const f = fillOf(p, assignments)
                 return (
                   <tr key={p.id} className="border-t border-slate-100">
-                    <td className="px-3 py-1.5"><button onClick={() => go({ name: 'library', tab: 'projects', projectId: p.id })} className="hover:underline">{p.name}</button> <span className="text-[11px] text-slate-400">{p.status}</span></td>
-                    <td className="px-3 text-xs whitespace-nowrap">{fmtShort(p.start)} ~ {fmtShort(p.end)}</td>
-                    <td className={`px-3 text-xs ${f.gap ? 'font-semibold text-amber-700' : 'text-emerald-700'}`}>{f.have}/{f.need}</td>
-                    <td className="px-3 text-xs text-slate-600">{f.rows.filter((r) => r.gap).map((r) => `${r.req.role} ${r.gap}`).join(', ') || '-'}</td>
+                    <td className="m-grow order-1 px-3 py-1.5"><button onClick={() => go({ name: 'library', tab: 'projects', projectId: p.id })} className="hover:underline">{p.name}</button> <span className="text-[11px] text-slate-400">{p.status}</span></td>
+                    <td className="order-3 px-3 text-xs whitespace-nowrap">{fmtShort(p.start)} ~ {fmtShort(p.end)}</td>
+                    <td data-l="충원" className={`order-2 px-3 text-xs ${f.gap ? 'font-semibold text-amber-700' : 'text-emerald-700'}`}>{f.have}/{f.need}</td>
+                    <td data-l="· 부족" className="order-4 px-3 text-xs text-slate-600">{f.rows.filter((r) => r.gap).map((r) => `${r.req.role} ${r.gap}`).join(', ') || '-'}</td>
                   </tr>
                 )
               })}
